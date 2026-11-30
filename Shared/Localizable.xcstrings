@@ -13440,6 +13440,40 @@
         }
       }
     },
+    "Opens NoFeed in the App Store to leave a rating" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet NoFeed im App Store, um eine Bewertung abzugeben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre NoFeed en el App Store para dejar una valoración"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre NoFeed dans l’App Store pour laisser une note"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App StoreでNoFeedを開いて評価します"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre o NoFeed na App Store para deixar uma avaliação"
+          }
+        }
+      }
+    },
     "Opens a new email with your app and device details filled in" : {
       "localizations" : {
         "de" : {
@@ -14324,6 +14358,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "RESTANTE"
+          }
+        }
+      }
+    },
+    "Rate NoFeed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NoFeed bewerten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valorar NoFeed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noter NoFeed"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NoFeedを評価"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avaliar o NoFeed"
           }
         }
       }

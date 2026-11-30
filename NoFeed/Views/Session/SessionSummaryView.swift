@@ -64,7 +64,8 @@ struct SessionSummaryView: View {
             // later session would leave its numbers stale.
             analytics.armWeeklyRecap()
 
-            // One rating request per install, on the third completed session.
+            // The rating request, on a schedule `ReviewPrompt` decides (third
+            // completed session first, then rarely, three times ever).
             // Delayed so it lands after the summary has settled rather than
             // over its entrance; StoreKit may still decline to show it.
             if ReviewPrompt.recordCompletedSession() {

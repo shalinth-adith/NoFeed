@@ -2,9 +2,9 @@
 //  ReviewPromptTests.swift
 //  NoFeedTests
 //
-//  The rating request must fire exactly once, on the third completed session,
-//  and never again — not on the fourth, not after a relaunch. Each test gets
-//  its own UserDefaults suite so nothing touches the App Group.
+//  The rating request: first on the third completed session, then at most once
+//  per new version after ten more sessions and ninety days, three times ever.
+//  Each test gets its own UserDefaults suite so nothing touches the App Group.
 //
 
 import Testing
@@ -20,27 +20,70 @@ struct ReviewPromptTests {
         return defaults
     }
 
-    @Test func firesOnlyOnTheThirdCompletedSession() {
-        let defaults = freshDefaults()
-        #expect(ReviewPrompt.recordCompletedSession(defaults: defaults) == false)
-        #expect(ReviewPrompt.recordCompletedSession(defaults: defaults) == false)
-        #expect(ReviewPrompt.recordCompletedSession(defaults: defaults) == true)
-        #expect(ReviewPrompt.hasRequested(defaults: defaults))
+    private let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
+    private func days(_ n: Int) -> Date { start.addingTimeInterval(Double(n) * 86_400) }
+
+    /// Runs `n` sessions and returns how many of them asked.
+    @discardableResult
+    private func sessions(_ n: Int, version: String, at date: Date, _ d: UserDefaults) -> Int {
+        (0..<n).filter { _ in ReviewPrompt.recordCompletedSession(version: version, now: date, defaults: d) }.count
     }
 
-    @Test func neverFiresASecondTime() {
-        let defaults = freshDefaults()
-        for _ in 0..<3 { _ = ReviewPrompt.recordCompletedSession(defaults: defaults) }
-        for _ in 0..<10 {
-            #expect(ReviewPrompt.recordCompletedSession(defaults: defaults) == false)
-        }
+    @Test func firstAskIsOnTheThirdCompletedSession() {
+        let d = freshDefaults()
+        #expect(!ReviewPrompt.recordCompletedSession(version: "2.3", now: start, defaults: d))
+        #expect(!ReviewPrompt.recordCompletedSession(version: "2.3", now: start, defaults: d))
+        #expect(ReviewPrompt.recordCompletedSession(version: "2.3", now: start, defaults: d))
+        #expect(ReviewPrompt.hasRequested(defaults: d))
     }
 
-    @Test func resetForgetsBothCountAndRequest() {
-        let defaults = freshDefaults()
-        for _ in 0..<3 { _ = ReviewPrompt.recordCompletedSession(defaults: defaults) }
-        ReviewPrompt.reset(defaults: defaults)
-        #expect(ReviewPrompt.hasRequested(defaults: defaults) == false)
-        #expect(ReviewPrompt.recordCompletedSession(defaults: defaults) == false)
+    @Test func neverTwiceInTheSameVersion() {
+        let d = freshDefaults()
+        sessions(3, version: "2.3", at: start, d)
+        #expect(sessions(50, version: "2.3", at: days(400), d) == 0)
+    }
+
+    @Test func aNewVersionAsksAgainOnlyAfterTenSessionsAndNinetyDays() {
+        let d = freshDefaults()
+        sessions(3, version: "2.3", at: start, d)
+        // Enough sessions, too soon.
+        #expect(sessions(12, version: "2.4", at: days(30), d) == 0)
+        // Enough time and sessions: the next one asks, once.
+        #expect(sessions(5, version: "2.4", at: days(91), d) == 1)
+    }
+
+    @Test func aNewVersionNeedsTenMoreSessions() {
+        let d = freshDefaults()
+        sessions(3, version: "2.3", at: start, d)
+        #expect(sessions(9, version: "2.4", at: days(200), d) == 0)
+        #expect(sessions(1, version: "2.4", at: days(200), d) == 1)
+    }
+
+    @Test func threeAsksThenNeverAgain() {
+        let d = freshDefaults()
+        sessions(3, version: "1", at: start, d)
+        sessions(10, version: "2", at: days(100), d)
+        sessions(10, version: "3", at: days(200), d)
+        #expect(ReviewPrompt.timesRequested(defaults: d) == 3)
+        #expect(sessions(100, version: "4", at: days(400), d) == 0)
+    }
+
+    /// An install that already asked under the old one-shot build counts that
+    /// ask, and can be asked again in a later version.
+    @Test func anAskFromTheOldBuildCountsAsOne() {
+        let d = freshDefaults()
+        d.set(3, forKey: "reviewPromptCompletedSessions")
+        d.set(true, forKey: "reviewPromptRequested")
+        #expect(ReviewPrompt.timesRequested(defaults: d) == 1)
+        #expect(sessions(9, version: "2.4", at: start, d) == 0)
+        #expect(sessions(1, version: "2.4", at: start, d) == 1)
+    }
+
+    @Test func resetForgetsEverything() {
+        let d = freshDefaults()
+        sessions(3, version: "2.3", at: start, d)
+        ReviewPrompt.reset(defaults: d)
+        #expect(!ReviewPrompt.hasRequested(defaults: d))
+        #expect(!ReviewPrompt.recordCompletedSession(version: "2.3", now: start, defaults: d))
     }
 }

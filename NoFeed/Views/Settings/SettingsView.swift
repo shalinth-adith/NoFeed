@@ -365,6 +365,14 @@ struct SettingsView: View {
             Link(destination: URL(string: "https://shalinth-adith.github.io/NoFeed/support.html")!) {
                 settingsLinkLabel("Support")
             }
+            // Always here, never pushed: the timed ask after a session is
+            // Apple's sheet and iOS may decline to show it, so anyone who wants
+            // to rate has a door that always opens. See `ReviewPrompt`.
+            Link(destination: ReviewPrompt.writeReviewURL) {
+                settingsLinkLabel("Rate NoFeed")
+            }
+            .accessibilityIdentifier("settings-rate")
+            .accessibilityHint("Opens NoFeed in the App Store to leave a rating")
             Button(action: sendFeedback) {
                 HStack {
                     Text("Send feedback")

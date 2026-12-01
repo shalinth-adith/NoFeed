@@ -30,7 +30,11 @@ struct NoFeedApp: App {
         // Before the first frame: a background relaunch for "arrived at a
         // saved place" has to find the region listener running again. Does
         // nothing (and asks for nothing) until a place has been saved.
-        MainActor.assumeIsolated { PlaceTriggers.shared.start() }
+        MainActor.assumeIsolated {
+            PlaceTriggers.shared.start()
+            // A friend's SharePlay invitation can arrive at any time.
+            FocusTogether.shared.startListening()
+        }
         #if DEBUG
         // Before anything reads it — `FocusSessionController.restoreIfNeeded`
         // runs on the first `.active` and would bring a test's leftover session
@@ -154,11 +158,22 @@ struct NoFeedApp: App {
             .environment(challenges)
             .environment(limits)
             .environment(PlaceTriggers.shared)
+            .environment(FocusTogether.shared)
+            .task {
+                FocusTogether.shared.startLocalSession = { minutes in
+                    startTogetherSession(minutes: minutes)
+                }
+            }
             // The widget's "Start Work" tap. A widget cannot run an intent that
             // opens the app, so it sends a URL instead; this turns it into the
             // same request the intents make and starts straight away — the
             // `.active` handler may already have run by the time the URL lands.
             .onOpenURL { url in
+                // A friend's invite link: focus until they do.
+                if let invite = TogetherInvite(url: url) {
+                    if let minutes = invite.minutesLeft() { startTogetherSession(minutes: minutes) }
+                    return
+                }
                 guard let pending = FocusLaunchRequest.pending(from: url) else { return }
                 FocusLaunchRequest.request(profileID: pending.profileID)
                 startPendingFocusIfNeeded()
@@ -182,6 +197,27 @@ struct NoFeedApp: App {
             isStrict: profile.isStrict,
             isMindful: MindfulPause.isOn(forProfile: profile.name),
             isLocked: LockedSession.isOn(forProfile: profile.name),
+            blockAll: profile.blockAllApps,
+            allowedWebDomains: WebDomainList.parse(profile.allowedWebDomains ?? ""),
+            block: profiles.block(for: profile),
+            allow: profiles.allow(for: profile)
+        )
+    }
+
+    /// Start a session that ends when a friend's does: from SharePlay or an
+    /// invite link. Uses the active profile; does nothing if a session is
+    /// already running, since that one is the user's own choice.
+    private func startTogetherSession(minutes: Int) {
+        guard session.phase == .idle, let profile = profiles.activeProfile else { return }
+        print("[NoFeed] startTogetherSession: \(minutes) min with \(profile.name ?? "")")
+        session.startFocus(
+            profileName: profile.name ?? "Focus",
+            accentHex: profile.accentHex ?? "1A3FA8",
+            focusMinutes: minutes,
+            breakMinutes: 0,
+            isStrict: profile.isStrict,
+            isMindful: MindfulPause.isOn(forProfile: profile.name),
+            isLocked: false,
             blockAll: profile.blockAllApps,
             allowedWebDomains: WebDomainList.parse(profile.allowedWebDomains ?? ""),
             block: profiles.block(for: profile),

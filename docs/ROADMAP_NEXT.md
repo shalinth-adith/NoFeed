@@ -33,7 +33,7 @@ the next starts. ✅ marks a phase that is built and waiting for, or past, that 
 | 5 ✅ | Locked sessions | 2 | A strict option with `application.denyAppRemoval` for the session. Ending early stays strict's one-minute hold, any time (changed from "no early end, one exit a week" at the user's request). Device test: `docs/TEST_PHASE_5.md`. |
 | 6 ✅ | Weekly challenges | 1 | Challenges measured from session history, each ending in a share card. One a week on Insights, four kinds in turn, sized from the user's last four weeks. Device test: `docs/TEST_PHASE_6.md`. |
 | 7 ✅ | Location triggers | 2 | Arriving at a saved place starts a profile. `CLMonitor`, "Always" location, opt-in. Blocks while you are there (a `ProfileEnforcer`, 12 h cap); places are saved where the phone is. Device test: `docs/TEST_PHASE_7.md`. |
-| 8 | Focus with a friend | 1 | SharePlay over Messages or FaceTime: both see whether the other held. An invite link works without SharePlay. |
+| 8 ✅ | Focus with a friend | 1 | SharePlay over Messages or FaceTime: both see whether the other held. An invite link works without SharePlay. Only an end time and one of four states are exchanged. Device test (two phones): `docs/TEST_PHASE_8.md`. |
 | 9 | iCloud sync | 3 | Opt-in `NSPersistentCloudKitContainer` mirroring. App choices stay per device (Screen Time tokens are device-specific). |
 | 10 | Apple Watch | 3 | A watchOS app: start, see the countdown, hold to end, via WatchConnectivity. |
 

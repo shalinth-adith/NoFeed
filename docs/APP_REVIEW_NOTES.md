@@ -86,6 +86,17 @@ the user leaves, and after twelve hours at most. One switch (**Use places**) tur
 the whole feature off, and each arrival can be waved off with **Not this
 time**, in the arrival notification or on the Places screen.
 
+### Focus with a friend (SharePlay, optional)
+
+During a session, the **two people** button at the top right opens **Focus
+with a friend**. **Invite with SharePlay** (or **Start SharePlay** in a
+FaceTime call) starts a `GroupActivity`; the friend's NoFeed starts a session
+ending at the same time, and each sees one line about the other: focusing,
+ended early, finished or left. That word and the end time are all that is
+exchanged (`GroupSessionMessenger`). **Send an invite link** shares a web link
+that opens NoFeed to a session ending at the same time, with nothing sent
+back. Nothing is shared unless the user starts or joins.
+
 ### The four tabs
 
 **Focus** · **Insights** · **Schedule** · **Settings**

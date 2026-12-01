@@ -14,6 +14,8 @@ import SwiftUI
 
 struct SessionView: View {
     @Environment(FocusSessionController.self) private var session
+    @Environment(FocusTogether.self) private var together
+    @State private var showTogether = false
     /// The app a shield stood in front of in the last few minutes, if any.
     @State private var paused: (name: String, at: Date)?
 
@@ -39,6 +41,13 @@ struct SessionView: View {
                     GlassIconButton(systemImage: "chevron.down", action: onMinimize)
                         .accessibilityLabel("Minimize timer")
                     Spacer()
+                    // Only while focusing: a break or a held session has no
+                    // end time to share.
+                    if !isBreak, session.focusEndsAt != nil {
+                        GlassIconButton(systemImage: "person.2", action: { showTogether = true })
+                            .accessibilityLabel("Focus with a friend")
+                            .accessibilityIdentifier("session-together")
+                    }
                 }
                 .padding(.horizontal, ZTheme.Spacing.xl)
                 .padding(.top, 12)
@@ -78,6 +87,14 @@ struct SessionView: View {
                         .foregroundStyle(ZTheme.Palette.text(0.55))
                         .multilineTextAlignment(.center)
                         .padding(.top, 44)
+
+                    if let line = partnerLine {
+                        Text(line)
+                            .font(ZTheme.Font.body(13, weight: .medium))
+                            .foregroundStyle(tint)
+                            .padding(.top, 10)
+                            .accessibilityIdentifier("session-partner")
+                    }
                 }
 
                 Spacer()
@@ -120,6 +137,12 @@ struct SessionView: View {
             }
         }
         .animation(ZTheme.Motion.smooth, value: paused?.at)
+        .sheet(isPresented: $showTogether) {
+            if let endsAt = session.focusEndsAt {
+                TogetherSheet(minutes: session.focusMinutes, endsAt: endsAt)
+                    .presentationDetents([.medium])
+            }
+        }
         .onAppear(perform: refreshPaused)
         .onReceive(NotificationCenter.default.publisher(
             for: UIApplication.didBecomeActiveNotification)) { _ in refreshPaused() }
@@ -147,6 +170,18 @@ struct SessionView: View {
         if isBreak { return String(localized: "Take a breath.") }
         if session.lockActive { return String(localized: "Locked. Stay with it.") }
         return String(localized: "Stay with it.")
+    }
+
+    /// What the friend on SharePlay is doing, if one is connected.
+    private var partnerLine: String? {
+        guard together.isConnected else { return nil }
+        switch together.partner {
+        case .focusing?: return String(localized: "Your friend is focusing too")
+        case .endedEarly?: return String(localized: "Your friend ended early")
+        case .finished?: return String(localized: "Your friend finished")
+        case .left?: return String(localized: "Your friend left")
+        case nil: return String(localized: "Waiting for your friend")
+        }
     }
 
     private var holdLabel: String {

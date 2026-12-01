@@ -30,6 +30,10 @@ DeviceActivity). No account, no server: everything stays on the device.
 - **Places.** Save where you are; arriving there blocks a profile's apps until
   you leave (12 h at most). Opt-in, "Always" location, nothing stored but the
   places themselves (`PlaceTriggers`, `CLMonitor`).
+- **Focus with a friend.** From a running session: SharePlay (Messages or
+  FaceTime) starts the friend's session ending at the same time, and each sees
+  whether the other held; an invite link does the same without SharePlay
+  (`FocusTogether`, `docs/together.html`).
 - **Insights.** The calendar week, sessions, how often a blocked app was reached
   for, daily goals, a weekly recap with a shareable card, and "What works for you"
   rules once ten sessions have a reflection (Focused / Distracted / Interrupted).

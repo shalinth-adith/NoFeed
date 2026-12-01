@@ -109,6 +109,9 @@ targets:
         com.apple.developer.family-controls: true
         # Lets the schedule-start reminders break through Focus / Do Not Disturb.
         com.apple.developer.usernotifications.time-sensitive: true
+        # Focus with a friend (SharePlay). Xcode's automatic signing adds the
+        # Group Activities capability to the App ID on the first device build.
+        com.apple.developer.group-session: true
         com.apple.security.application-groups:
           - group.me.adithyan.shalinth.Zenly
 

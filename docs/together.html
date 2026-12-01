@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus with me — NoFeed</title>
+<meta name="description" content="A friend is focusing on NoFeed. Open this on your iPhone to focus until the same time.">
+<meta property="og:title" content="Focus with me">
+<meta property="og:description" content="A friend is focusing on NoFeed. Tap to focus until the same time.">
+<meta property="og:type" content="website">
+<!--
+  The invite link from "Focus with a friend". Everything the app needs is in
+  the fragment (#m=25&end=<epoch seconds>), which browsers never send to the
+  server, so even GitHub Pages never sees it. This page only hands it to the
+  app (nofeed://together?...) and offers the App Store to anyone without it.
+-->
+<style>
+  :root{--bg:#0a0a0c;--surface:#141418;--text:#f4f4f6;--muted:#9a9aa4;--accent:#6c8cff;--line:rgba(255,255,255,.09)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:480px;margin:0 auto;padding:72px 22px}
+  .orb{width:64px;height:64px;border-radius:50%;background:#08090d;box-shadow:0 0 0 2px #7c93e8,0 0 28px rgba(124,147,232,.45);margin-bottom:28px}
+  h1{font-size:28px;font-weight:700;letter-spacing:-.2px;margin-bottom:10px}
+  p{color:var(--muted);font-size:16px;margin-bottom:26px}
+  a.btn{display:block;text-align:center;padding:15px 18px;border-radius:14px;font-weight:600;text-decoration:none;margin-bottom:12px}
+  .primary{background:var(--accent);color:#0a0b0e}
+  .secondary{border:1px solid var(--line);color:var(--text)}
+  .gone{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="orb"></div>
+  <h1 id="title">Focus with me</h1>
+  <p id="line">A friend is focusing on NoFeed. Open this in NoFeed to focus until the same time.</p>
+  <a class="btn primary" id="open" href="#">Open in NoFeed</a>
+  <a class="btn secondary" href="https://apps.apple.com/app/id6781226387">Get NoFeed on the App Store</a>
+</div>
+<script>
+  (function () {
+    var params = new URLSearchParams(location.hash.slice(1));
+    var minutes = parseInt(params.get("m"), 10);
+    var end = parseInt(params.get("end"), 10);
+    var open = document.getElementById("open");
+    if (!(minutes > 0) || !(end > 0)) { open.classList.add("gone"); return; }
+
+    var endDate = new Date(end * 1000);
+    // Same rule as the app: to the nearest minute, never more than asked.
+    var left = Math.min(minutes, Math.round((endDate - Date.now()) / 60000));
+    var time = endDate.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    if (left < 1) {
+      document.getElementById("line").textContent = "This session ended at " + time + ". Ask for a new link next time.";
+      open.classList.add("gone");
+      return;
+    }
+    document.getElementById("line").textContent =
+      "A friend is focusing until " + time + " (" + left + " min left). Open NoFeed to focus until then too.";
+    var app = "nofeed://together?m=" + minutes + "&end=" + end;
+    open.href = app;
+    // Try straight away; if NoFeed is not installed nothing happens and the
+    // App Store button is right there.
+    setTimeout(function () { location.href = app; }, 300);
+  })();
+</script>
+</body>
+</html>

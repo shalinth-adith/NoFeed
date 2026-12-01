@@ -103,6 +103,16 @@ final class FocusSessionController {
 
     /// A locked session is running: strict, and no app can be deleted.
     var lockActive: Bool { isLocked && phase == .focus }
+
+    /// When the running focus phase ends, for inviting a friend to end with
+    /// it. Nil while held: a paused session has no end time to share.
+    var focusEndsAt: Date? {
+        guard phase == .focus, !isPaused else { return nil }
+        return phaseStart.addingTimeInterval(TimeInterval(totalSeconds))
+    }
+
+    /// The planned length of the focus phase.
+    var focusMinutes: Int { plannedFocusMinutes }
     var canTakeBreak: Bool { breakMinutes > 0 && (summary?.wasCompleted ?? false) }
 
     func currentStreak() -> Int { history.currentStreak() }
@@ -191,6 +201,8 @@ final class FocusSessionController {
         // Persist so the session is recorded even if iOS kills the app while
         // it's backgrounded during the session.
         persistSnapshot()
+        // Tells a friend on SharePlay, if there is one; otherwise nothing.
+        FocusTogether.shared.localSessionStarted()
     }
 
     /// Write the current session state to the App Group. Called on every change
@@ -487,6 +499,7 @@ final class FocusSessionController {
         pauseStartedAt = nil
 
         clearEnforcement()
+        FocusTogether.shared.localSessionEnded(completed: completed)
 
         let focusedSeconds = Date().timeIntervalSince(focusStartedAt) - pausedSeconds
         let completedMinutes = completed

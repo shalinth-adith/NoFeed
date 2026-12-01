@@ -462,8 +462,8 @@ struct ScheduleEditView: View {
     private func select(_ profile: FocusProfile) {
         draft.profileName = profile.name ?? ""
         draft.blockAllApps = profile.blockAllApps
-        draft.block = SelectionCodec.decode(profile.blockSelectionData)
-        draft.allow = SelectionCodec.decode(profile.allowSelectionData)
+        draft.block = profile.blockSelection
+        draft.allow = profile.allowSelection
         draft.isStrict = profile.isStrict
         editingTime = nil
     }

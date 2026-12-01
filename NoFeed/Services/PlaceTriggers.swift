@@ -72,7 +72,7 @@ final class PlaceTriggers: NSObject {
     /// with a dot in it, and it throws from the launch path, so a bad name
     /// would crash every launch once a place exists. Never rename it either:
     /// the monitor's conditions are stored by iOS under this name.
-    static let monitorName = "NoFeedPlaces"
+    nonisolated static let monitorName = "NoFeedPlaces"
 
     private(set) var places: [SavedPlace] = []
     /// The one switch for all of Places. On unless turned off.

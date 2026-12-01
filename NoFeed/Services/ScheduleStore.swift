@@ -48,6 +48,28 @@ final class ScheduleStore {
                                                queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.fetch() }
         }
+        // iCloud sync: a schedule made or changed on another device has to be
+        // handed to this device's DeviceActivity too, or it would show here and
+        // never run. Batched, since an import arrives as a burst.
+        if CloudSync.isActiveThisLaunch {
+            NotificationCenter.default.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil,
+                                                   queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.remoteChanged() }
+            }
+        }
+    }
+
+    private var remoteChangeTask: Task<Void, Never>?
+
+    private func remoteChanged() {
+        remoteChangeTask?.cancel()
+        remoteChangeTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, let self else { return }
+            print("[NoFeed] ScheduleStore: synced changes arrived; re-arming")
+            self.fetch()
+            self.reactivateAll()
+        }
     }
 
     func fetch() {
@@ -66,8 +88,8 @@ final class ScheduleStore {
             weekdays: Self.weekdays(from: schedule.weekdaysMask),
             isStrict: schedule.isStrict,
             blockAllApps: schedule.blockAllApps,
-            block: SelectionCodec.decode(schedule.blockSelectionData),
-            allow: SelectionCodec.decode(schedule.allowSelectionData),
+            block: schedule.blockSelection,
+            allow: schedule.allowSelection,
             profileName: schedule.profileName ?? ""
         )
     }
@@ -94,6 +116,7 @@ final class ScheduleStore {
 
     func delete(_ schedule: FocusSchedule) {
         stopMonitoring(schedule)
+        if let id = schedule.id { DeviceSelections.remove(id) }
         context.delete(schedule)
         save()
         fetch()
@@ -261,7 +284,7 @@ final class ScheduleStore {
     /// What the schedule blocks, for the card subtitle.
     func blockingSummary(for schedule: FocusSchedule) -> String {
         if schedule.blockAllApps { return String(localized: "Blocks all apps") }
-        let sel = SelectionCodec.decode(schedule.blockSelectionData)
+        let sel = schedule.blockSelection
         let n = sel.applicationTokens.count + sel.categoryTokens.count + sel.webDomainTokens.count
         return n == 0 ? String(localized: "Nothing blocked") : String(localized: "\(n) apps blocked")
     }
@@ -387,8 +410,8 @@ final class ScheduleStore {
         schedule.weekdaysMask = Self.mask(from: draft.weekdays)
         schedule.isStrict = draft.isStrict
         schedule.blockAllApps = draft.blockAllApps
-        schedule.blockSelectionData = SelectionCodec.encode(draft.block)
-        schedule.allowSelectionData = SelectionCodec.encode(draft.allow)
+        schedule.blockSelection = draft.block
+        schedule.allowSelection = draft.allow
         schedule.profileName = draft.profileName.isEmpty ? nil : draft.profileName
     }
 
@@ -406,8 +429,8 @@ final class ScheduleStore {
 
         center.startRecurring(
             activity: activityName(schedule),
-            block: SelectionCodec.decode(schedule.blockSelectionData),
-            allow: SelectionCodec.decode(schedule.allowSelectionData),
+            block: schedule.blockSelection,
+            allow: schedule.allowSelection,
             blockAll: schedule.blockAllApps,
             start: start,
             end: end,
@@ -525,8 +548,8 @@ enum ScheduleAutoStart {
             isMindful: MindfulPause.isOn(forProfile: schedule.profileName),
             blockAll: schedule.blockAllApps,
             allowedWebDomains: [],
-            block: SelectionCodec.decode(schedule.blockSelectionData),
-            allow: SelectionCodec.decode(schedule.allowSelectionData)
+            block: schedule.blockSelection,
+            allow: schedule.allowSelection
         )
     }
 }

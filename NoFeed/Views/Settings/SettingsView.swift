@@ -52,6 +52,10 @@ struct SettingsView: View {
 
     /// A source the user picked but hasn't confirmed switching to yet.
     @State private var showProfiles = false
+    @State private var cloudSync = CloudSync.shared
+    /// Bumped on toggle: `isRequested` lives in defaults, which SwiftUI
+    /// cannot watch.
+    @State private var cloudSyncRevision = 0
     /// Shown when nothing on the device will take a `mailto:` link — a phone
     /// with no mail account set up, or the Simulator.
     @State private var showMailFallback = false
@@ -78,6 +82,7 @@ struct SettingsView: View {
                     breakReminderSection
                     unlockSection
                     weeklyRecapSection
+                    iCloudSection
                     aboutSection
                 }
                 .scrollContentBackground(.hidden)
@@ -354,6 +359,60 @@ struct SettingsView: View {
         let index = calendar.firstWeekday == 1 ? 7 : calendar.firstWeekday - 1
         let symbols = calendar.weekdaySymbols          // [Sunday ... Saturday]
         return symbols.indices.contains(index - 1) ? symbols[index - 1] : "Sunday"
+    }
+
+    // MARK: - iCloud
+
+    /// Opt-in sync. The switch shows what was asked for; the footer says what
+    /// is true now, including "next time you open NoFeed" while a change waits
+    /// for the store to reopen. See `CloudSync`.
+    private var iCloudSection: some View {
+        Section {
+            Toggle("Sync with iCloud", isOn: Binding(
+                get: { CloudSync.isRequested },
+                set: { on in
+                    cloudSync.setRequested(on)
+                    cloudSyncRevision += 1
+                }))
+                .toggleStyle(.noFeed)
+                .accessibilityIdentifier("settings-icloud")
+        } header: {
+            sectionHeader("iCloud")
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Sessions, profiles and schedules on your other iPhones and iPads, through your own iCloud. Which apps each profile blocks stays on each device: Screen Time choices only work where they were made.")
+                if let status = iCloudStatus {
+                    Text(verbatim: status)
+                        .accessibilityIdentifier("settings-icloud-status")
+                }
+            }
+            .foregroundStyle(ZTheme.Palette.text(0.72))
+            .id(cloudSyncRevision)
+        }
+        .listRowBackground(glassRow)
+        .task { await cloudSync.refreshAccount() }
+    }
+
+    private var iCloudStatus: String? {
+        _ = cloudSyncRevision
+        if cloudSync.pendingRestart {
+            return CloudSync.isRequested
+                ? String(localized: "Starts the next time you open NoFeed.")
+                : String(localized: "Stops the next time you open NoFeed. Everything stays on this iPhone.")
+        }
+        guard CloudSync.isActiveThisLaunch else { return nil }
+        switch cloudSync.account {
+        case .noAccount:
+            return String(localized: "Sign in to iCloud in the Settings app to sync.")
+        case .restricted:
+            return String(localized: "iCloud isn\u{2019}t available on this iPhone.")
+        default:
+            if cloudSync.lastError != nil { return String(localized: "Couldn\u{2019}t sync just now. It will try again.") }
+            if let last = cloudSync.lastSync {
+                return String(localized: "Synced \(last.formatted(.relative(presentation: .named))).")
+            }
+            return String(localized: "On.")
+        }
     }
 
     private var aboutSection: some View {

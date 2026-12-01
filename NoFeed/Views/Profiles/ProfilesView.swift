@@ -430,7 +430,7 @@ private struct ProfileRow: View {
 
     private var blocksNothing: Bool {
         guard !profile.blockAllApps else { return false }
-        let selection = SelectionCodec.decode(profile.blockSelectionData)
+        let selection = profile.blockSelection
         return selection.applicationTokens.isEmpty
             && selection.categoryTokens.isEmpty
             && selection.webDomainTokens.isEmpty

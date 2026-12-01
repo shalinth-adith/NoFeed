@@ -53,6 +53,66 @@ final class ProfileStore {
         seedDefaultsIfNeeded()
         fetch()
         ensureSleepProfileOnce()
+        if CloudSync.isActiveThisLaunch {
+            mergeDuplicateProfiles()
+            NotificationCenter.default.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil,
+                                                   queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.remoteChanged() }
+            }
+        }
+    }
+
+    // MARK: - iCloud sync
+
+    private var remoteChangeTask: Task<Void, Never>?
+
+    private func remoteChanged() {
+        remoteChangeTask?.cancel()
+        remoteChangeTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, let self else { return }
+            self.context.refreshAllObjects()
+            self.fetch()
+            self.mergeDuplicateProfiles()
+        }
+    }
+
+    /// Two devices each make Work, Study, Gym and Sleep on first launch, and
+    /// once they sync both sets meet. Profiles are matched by name (sessions
+    /// and schedules refer to them by name too), and the oldest of each name
+    /// is kept, with ties broken by id, so every device keeps the same one.
+    /// This device's app choices move to the one kept if it has none here.
+    func mergeDuplicateProfiles() {
+        let groups = Dictionary(grouping: profiles) { ($0.name ?? "").lowercased() }
+        var merged = 0
+        for (_, group) in groups where group.count > 1 {
+            let sorted = group.sorted { a, b in
+                let da = a.createdAt ?? .distantFuture, db = b.createdAt ?? .distantFuture
+                if da != db { return da < db }
+                return (a.id?.uuidString ?? "") < (b.id?.uuidString ?? "")
+            }
+            let keep = sorted[0]
+            for duplicate in sorted.dropFirst() {
+                if let keepID = keep.id, let dupID = duplicate.id {
+                    DeviceSelections.adopt(DeviceSelections.data(for: .block, of: dupID), for: .block, of: keepID)
+                    DeviceSelections.adopt(DeviceSelections.data(for: .allow, of: dupID), for: .allow, of: keepID)
+                    DeviceSelections.remove(dupID)
+                }
+                if activeProfileID == duplicate.id { activeProfileID = keep.id }
+                // The relationship cascades on delete. Nothing links sessions
+                // to a profile object today (they use the name), but history
+                // must never go with a duplicate if something starts to.
+                for case let session as FocusSession in duplicate.sessions ?? [] {
+                    session.profile = keep
+                }
+                context.delete(duplicate)
+                merged += 1
+            }
+        }
+        guard merged > 0 else { return }
+        print("[NoFeed] ProfileStore.mergeDuplicateProfiles: merged \(merged)")
+        save()
+        fetch()
     }
 
     var activeProfile: FocusProfile? {
@@ -80,11 +140,11 @@ final class ProfileStore {
     }
 
     func block(for profile: FocusProfile) -> FamilyActivitySelection {
-        SelectionCodec.decode(profile.blockSelectionData)
+        profile.blockSelection
     }
 
     func allow(for profile: FocusProfile) -> FamilyActivitySelection {
-        SelectionCodec.decode(profile.allowSelectionData)
+        profile.allowSelection
     }
 
     func draft(from profile: FocusProfile) -> ProfileDraft {
@@ -99,8 +159,8 @@ final class ProfileStore {
             isLocked: LockedSession.isOn(forProfile: profile.name),
             blockAllApps: profile.blockAllApps,
             allowedWebDomains: profile.allowedWebDomains ?? "",
-            block: SelectionCodec.decode(profile.blockSelectionData),
-            allow: SelectionCodec.decode(profile.allowSelectionData)
+            block: profile.blockSelection,
+            allow: profile.allowSelection
         )
     }
 
@@ -160,6 +220,7 @@ final class ProfileStore {
         let wasActive = profile.id == activeProfileID
         MindfulPause.set(false, forProfile: profile.name ?? "")
         LockedSession.set(false, forProfile: profile.name ?? "")
+        if let id = profile.id { DeviceSelections.remove(id) }
         context.delete(profile)
         save()
         fetch()
@@ -204,8 +265,8 @@ final class ProfileStore {
         LockedSession.set(draft.isLocked && draft.isStrict, forProfile: draft.name)
         profile.blockAllApps = draft.blockAllApps
         profile.allowedWebDomains = draft.allowedWebDomains
-        profile.blockSelectionData = SelectionCodec.encode(draft.block)
-        profile.allowSelectionData = SelectionCodec.encode(draft.allow)
+        profile.blockSelection = draft.block
+        profile.allowSelection = draft.allow
     }
 
     private func save() {

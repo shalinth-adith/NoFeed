@@ -34,6 +34,9 @@ DeviceActivity). No account, no server: everything stays on the device.
   FaceTime) starts the friend's session ending at the same time, and each sees
   whether the other held; an invite link does the same without SharePlay
   (`FocusTogether`, `docs/together.html`).
+- **iCloud sync.** Opt-in in Settings: sessions, profiles and schedules mirror
+  to the user's private CloudKit database. App choices (Screen Time tokens)
+  stay on each device in `DeviceSelections` and never sync (`CloudSync`).
 - **Insights.** The calendar week, sessions, how often a blocked app was reached
   for, daily goals, a weekly recap with a shareable card, and "What works for you"
   rules once ten sessions have a reflection (Focused / Distracted / Interrupted).

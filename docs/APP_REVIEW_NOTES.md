@@ -97,6 +97,13 @@ exchanged (`GroupSessionMessenger`). **Send an invite link** shares a web link
 that opens NoFeed to a session ending at the same time, with nothing sent
 back. Nothing is shared unless the user starts or joins.
 
+### iCloud sync (optional, off by default)
+
+**Settings** → **iCloud** → **Sync with iCloud** mirrors sessions, profiles
+and schedules to the user's private CloudKit database. It takes effect the
+next time the app opens. The apps a profile blocks (Screen Time tokens) are
+never synced, since they only work on the device that chose them.
+
 ### The four tabs
 
 **Focus** · **Insights** · **Schedule** · **Settings**

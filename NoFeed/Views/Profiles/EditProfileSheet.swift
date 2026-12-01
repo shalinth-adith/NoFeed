@@ -89,8 +89,8 @@ struct EditProfileSheet: View {
             isLocked: LockedSession.isOn(forProfile: profile.name),
             blockAllApps: profile.blockAllApps,
             allowedWebDomains: profile.allowedWebDomains ?? "",
-            block: SelectionCodec.decode(profile.blockSelectionData),
-            allow: SelectionCodec.decode(profile.allowSelectionData)
+            block: profile.blockSelection,
+            allow: profile.allowSelection
         ))
     }
 

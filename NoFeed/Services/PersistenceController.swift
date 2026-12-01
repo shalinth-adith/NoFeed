@@ -2,10 +2,10 @@
 //  PersistenceController.swift
 //  NoFeed
 //
-//  Core Data stack. Uses NSPersistentCloudKitContainer with a CloudKit-shaped
-//  schema, but leaves `cloudKitContainerOptions` unset — so the store is local
-//  for now (no iCloud capability needed). Phase 4 enables sync by setting the
-//  container options; no migration required.
+//  Core Data stack. NSPersistentCloudKitContainer with a CloudKit-shaped
+//  schema: local unless the user turned on iCloud sync in Settings, in which
+//  case the same store mirrors to their private CloudKit database. No
+//  migration either way. See `CloudSync` for what is (and is not) synced.
 //
 //  The store lives in the App Group so extensions can read it if needed.
 //
@@ -40,8 +40,13 @@ final class PersistenceController {
             description.url = AppGroup.containerURL.appendingPathComponent("Zenly.sqlite")
         }
 
-        // CloudKit-ready but local: no cloudKitContainerOptions => no sync yet.
-        description.cloudKitContainerOptions = nil
+        // Sync only when asked for, and never for an in-memory store (tests,
+        // previews, the fallback below).
+        let syncs = !inMemory && CloudSync.isRequested
+        description.cloudKitContainerOptions = syncs
+            ? NSPersistentCloudKitContainerOptions(containerIdentifier: CloudSync.containerIdentifier)
+            : nil
+        if !inMemory { CloudSync.isActiveThisLaunch = syncs }
         // Lightweight migration for additive model changes (e.g. blockAllApps).
         description.shouldMigrateStoreAutomatically = true
         description.shouldInferMappingModelAutomatically = true
@@ -70,6 +75,15 @@ final class PersistenceController {
 
         container.viewContext.automaticallyMergesChangesFromParent = true
         container.viewContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+
+        // Every synced launch: keep any Screen Time token an older build
+        // wrote out of the mirror. Normally a no-op; turning sync on already
+        // moved them.
+        if syncs, loadError == nil {
+            let context = container.newBackgroundContext()
+            context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+            CloudSync.keepSelectionsOnDevice(context: context)
+        }
     }
 
     /// Save the view context if it has pending changes.

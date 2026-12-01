@@ -48,8 +48,8 @@ enum ProfileEnforcer {
         ScheduleCenter.shared.stop(activity)
         ScheduleCenter.shared.startOneOff(
             activity: activity,
-            block: SelectionCodec.decode(profile.blockSelectionData),
-            allow: SelectionCodec.decode(profile.allowSelectionData),
+            block: profile.blockSelection,
+            allow: profile.allowSelection,
             blockAll: profile.blockAllApps,
             allowedWebDomains: WebDomainList.parse(profile.allowedWebDomains ?? ""),
             durationMinutes: capHours * 60,

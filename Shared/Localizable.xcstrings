@@ -7822,6 +7822,40 @@
         }
       }
     },
+    "Couldn’t sync just now. It will try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisieren gerade nicht möglich. Es wird erneut versucht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo sincronizar ahora. Se volverá a intentar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisation impossible pour l’instant. Nouvel essai plus tard."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今は同期できませんでした。あとで再試行します。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não deu para sincronizar agora. Vai tentar de novo."
+          }
+        }
+      }
+    },
     "Create a profile in the Profiles tab to start a focus session." : {
       "localizations" : {
         "de" : {
@@ -14498,6 +14532,40 @@
         }
       }
     },
+    "On." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activée."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オン。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ativado."
+          }
+        }
+      }
+    },
     "One choice left, just above" : {
       "localizations" : {
         "de" : {
@@ -17325,6 +17393,40 @@
         }
       }
     },
+    "Sessions, profiles and schedules on your other iPhones and iPads, through your own iCloud. Which apps each profile blocks stays on each device: Screen Time choices only work where they were made." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzungen, Profile und Zeitpläne auf deinen anderen iPhones und iPads, über dein eigenes iCloud. Welche Apps ein Profil blockiert, bleibt auf jedem Gerät: Bildschirmzeit-Auswahlen funktionieren nur dort, wo sie getroffen wurden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesiones, perfiles y horarios en tus otros iPhone y iPad, a través de tu propio iCloud. Las apps que bloquea cada perfil se quedan en cada dispositivo: las elecciones de Tiempo de uso solo funcionan donde se hicieron."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions, profils et horaires sur vos autres iPhone et iPad, via votre propre iCloud. Les apps bloquées par chaque profil restent sur chaque appareil : les choix de Temps d’écran ne valent que là où ils ont été faits."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セッション、プロファイル、スケジュールを、自分のiCloud経由でほかのiPhoneやiPadと同期します。各プロファイルがブロックするアプリは各デバイスに残ります。スクリーンタイムの選択は、選んだデバイスでしか使えません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessões, perfis e horários nos seus outros iPhones e iPads, pelo seu próprio iCloud. Os apps que cada perfil bloqueia ficam em cada aparelho: as escolhas do Tempo de Uso só funcionam onde foram feitas."
+          }
+        }
+      }
+    },
     "Settings" : {
       "localizations" : {
         "de" : {
@@ -17593,6 +17695,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aparece na tela de foco e na sua agenda."
+          }
+        }
+      }
+    },
+    "Sign in to iCloud in the Settings app to sync." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich in der Einstellungen-App bei iCloud an, um zu synchronisieren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en iCloud en la app Ajustes para sincronizar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez-vous à iCloud dans l’app Réglages pour synchroniser."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期するには「設定」アプリでiCloudにサインインしてください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre no iCloud no app Ajustes para sincronizar."
           }
         }
       }
@@ -18318,6 +18454,40 @@
         }
       }
     },
+    "Starts the next time you open NoFeed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startet beim nächsten Öffnen von NoFeed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empieza la próxima vez que abras NoFeed."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarre à la prochaine ouverture de NoFeed."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次にNoFeedを開いたときに開始します。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Começa na próxima vez que você abrir o NoFeed."
+          }
+        }
+      }
+    },
     "Stay with it." : {
       "localizations" : {
         "de" : {
@@ -18382,6 +18552,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ainda quer? Abre por %@ e depois fecha de novo."
+          }
+        }
+      }
+    },
+    "Stops the next time you open NoFeed. Everything stays on this iPhone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endet beim nächsten Öffnen von NoFeed. Alles bleibt auf diesem iPhone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se detiene la próxima vez que abras NoFeed. Todo se queda en este iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’arrête à la prochaine ouverture de NoFeed. Tout reste sur cet iPhone."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次にNoFeedを開いたときに停止します。すべてこのiPhoneに残ります。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para na próxima vez que você abrir o NoFeed. Tudo fica neste iPhone."
           }
         }
       }
@@ -18553,6 +18757,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mudar para %@"
+          }
+        }
+      }
+    },
+    "Sync with iCloud" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit iCloud synchronisieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizar con iCloud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchroniser avec iCloud"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloudと同期"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizar com o iCloud"
+          }
+        }
+      }
+    },
+    "Synced %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisiert %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizado %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisé %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に同期済み。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizado %@."
           }
         }
       }
@@ -22919,6 +23191,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "horas nesta semana"
+          }
+        }
+      }
+    },
+    "iCloud" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud"
+          }
+        }
+      }
+    },
+    "iCloud isn’t available on this iPhone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud ist auf diesem iPhone nicht verfügbar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud no está disponible en este iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud n’est pas disponible sur cet iPhone."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このiPhoneではiCloudを利用できません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O iCloud não está disponível neste iPhone."
           }
         }
       }

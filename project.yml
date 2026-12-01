@@ -101,6 +101,9 @@ targets:
         UIBackgroundModes:
           - processing
           - fetch
+          # Silent CloudKit pushes, so iCloud sync picks up other devices'
+          # changes without waiting for the app to open.
+          - remote-notification
         BGTaskSchedulerPermittedIdentifiers:
           - me.adithyan.shalinth.Zenly.refresh
     entitlements:
@@ -112,6 +115,15 @@ targets:
         # Focus with a friend (SharePlay). Xcode's automatic signing adds the
         # Group Activities capability to the App ID on the first device build.
         com.apple.developer.group-session: true
+        # iCloud sync (CloudSync), opt-in. The container is created in the
+        # developer portal on the first device build with automatic signing.
+        com.apple.developer.icloud-container-identifiers:
+          - iCloud.me.adithyan.shalinth.Zenly
+        com.apple.developer.icloud-services:
+          - CloudKit
+        # CloudKit tells a device about changes made elsewhere with a silent
+        # push. Xcode sets this to production when exporting for the App Store.
+        aps-environment: development
         com.apple.security.application-groups:
           - group.me.adithyan.shalinth.Zenly
 

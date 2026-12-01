@@ -2,11 +2,14 @@
 //  FocusFilterIntent.swift
 //  NoFeed
 //
-//  iOS Focus integration: when a system Focus (e.g. Work) turns on, this filter
-//  records the preferred NoFeed profile to the App Group; the app switches to it
-//  on next foreground. It deliberately does NOT mutate shields directly — Focus
-//  filter callbacks can be missed in the background, which would risk a shield
-//  stuck on. Safe by construction.
+//  The NoFeed Focus filter, set up in iOS Settings › Focus › (a Focus) ›
+//  Focus Filters. When that Focus turns on, the chosen profile's apps are
+//  blocked and Home switches to it; when it turns off, the block ends.
+//
+//  iOS calls `perform()` on both edges: with the configured values when the
+//  Focus turns on, and with the parameters back at their defaults (no profile)
+//  when it turns off. The work is in `FocusModeLink`, including why a block
+//  started here ends on its own after twelve hours even if the "off" is lost.
 //
 
 import AppIntents
@@ -14,23 +17,30 @@ import AppIntents
 struct ApplyFocusProfileIntent: SetFocusFilterIntent {
     static var title: LocalizedStringResource = "NoFeed Focus Profile"
     static var description: IntentDescription? =
-        "Switch NoFeed to a focus profile while this Focus is active."
+        "Block a profile’s apps while this Focus is on."
 
-    @Parameter(title: "Profile name")
-    var profileName: String?
+    @Parameter(title: "Profile")
+    var profile: FocusProfileEntity?
+
+    /// Off keeps the filter's original behaviour: switch Home to the profile,
+    /// block nothing.
+    @Parameter(title: "Block its apps", default: true)
+    var blocksApps: Bool
 
     var displayRepresentation: DisplayRepresentation {
-        if let profileName, !profileName.isEmpty {
-            return DisplayRepresentation(title: "NoFeed: \(profileName)")
-        }
-        return DisplayRepresentation(title: "NoFeed profile")
+        guard let profile else { return DisplayRepresentation(title: "NoFeed profile") }
+        return blocksApps
+            ? DisplayRepresentation(title: "Block \(profile.name)",
+                                    subtitle: "Until this Focus ends, 12 hours at most")
+            : DisplayRepresentation(title: "Switch to \(profile.name)")
     }
 
+    @MainActor
     func perform() async throws -> some IntentResult {
-        if let profileName, !profileName.isEmpty {
-            AppGroup.defaults.set(profileName, forKey: "focusFilterProfile")
+        if let profile {
+            FocusModeLink.activate(profileID: profile.id, blocks: blocksApps)
         } else {
-            AppGroup.defaults.removeObject(forKey: "focusFilterProfile")
+            FocusModeLink.deactivate()
         }
         return .result()
     }

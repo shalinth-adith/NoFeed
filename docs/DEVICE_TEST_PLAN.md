@@ -134,7 +134,7 @@ first: Settings → Focus profiles → pick one → configure under **Blocking**
 |---|---|---|---|---|---|
 | D-F1 | 10.1 | Siri / Shortcuts | "Hey Siri, start a focus session in NoFeed", and run the action from the Shortcuts app | NoFeed opens and starts a session with the active profile | |
 | D-F2 | 10.2 | Control Center | Add the **Start Focus** control (iOS 18+) → tap it | NoFeed opens and starts a session | |
-| D-F3 | 9.5 | Focus filter | iOS Settings → Focus → add the NoFeed filter → pick a profile → enable that Focus | NoFeed switches to that profile on next open | |
+| D-F3 | 9.5 | Focus filter | iOS Settings → Focus → add the NoFeed filter → pick a profile → enable that Focus | The profile's apps are blocked until the Focus ends (12 h at most); NoFeed switches to that profile on next open. Full steps: `docs/TEST_PHASE_4.md` | |
 | D-F4 | — | Notification delivery in foreground | Keep NoFeed open when a session completes | The completion notification is presented while foregrounded (regression fixed in `47c300f`) | |
 | D-F5 | — | Time-sensitive breakthrough | Enable a Focus/Do Not Disturb mode, then let a schedule window open | The schedule-start notification breaks through | |
 

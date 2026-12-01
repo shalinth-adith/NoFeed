@@ -22,6 +22,9 @@ DeviceActivity). No account, no server: everything stays on the device.
   offered during anything strict). `ShieldDoor` decides the second button for
   both the shield and the shield action.
 - **Daily limits.** "These apps, this long a day", then they lock until midnight.
+- **Focus mode link.** A NoFeed Focus filter blocks a profile's apps while an
+  iOS Focus is on, and stops on its own after 12 hours if the "off" never
+  arrives (`FocusModeLink`).
 - **Insights.** The calendar week, sessions, how often a blocked app was reached
   for, daily goals, a weekly recap with a shareable card, and "What works for you"
   rules once ten sessions have a reflection (Focused / Distracted / Interrupted).

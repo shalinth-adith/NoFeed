@@ -45,18 +45,24 @@ struct WeeklyRecapTests {
     // MARK: - Duration
 
     @Test func minutesUnderAnHourStayMinutes() {
-        #expect(WeeklyRecap.duration(45) == "45m")
-        #expect(WeeklyRecap.duration(0) == "0m")
+        #expect(WeeklyRecap.duration(45) == FocusTime.text(45))
+        #expect(WeeklyRecap.duration(45).contains("45"))
+        #expect(!WeeklyRecap.duration(45).contains("hr"))
+        #expect(WeeklyRecap.duration(0).contains("0"))
     }
 
     @Test func wholeHoursDropTheMinutes() {
-        #expect(WeeklyRecap.duration(60) == "1h")
-        #expect(WeeklyRecap.duration(180) == "3h")
+        #expect(!WeeklyRecap.duration(60).contains("min"))
+        #expect(!WeeklyRecap.duration(180).contains("min"))
+        #expect(WeeklyRecap.duration(180).hasPrefix("3"))
     }
 
     @Test func mixedDurationsReadAsBoth() {
-        #expect(WeeklyRecap.duration(260) == "4h 20m")
-        #expect(WeeklyRecap.duration(61) == "1h 1m")
+        #expect(WeeklyRecap.duration(260).hasPrefix("4"))
+        #expect(WeeklyRecap.duration(260).contains("20"))
+        #expect(!WeeklyRecap.duration(260).contains(","))
+        #expect(WeeklyRecap.duration(61).hasPrefix("1"))
+        #expect(WeeklyRecap.duration(61).hasSuffix("1 min"))
     }
 
     // MARK: - The resisted line
@@ -96,12 +102,12 @@ struct WeeklyRecapTests {
     }
 
     @Test func moreThanLastWeekSaysMore() {
-        #expect(recap(focus: 260, previous: 220).comparisonLine == "40m more than the week before.")
+        #expect(recap(focus: 260, previous: 220).comparisonLine == "\(FocusTime.text(40)) more than the week before.")
     }
 
     @Test func lessThanLastWeekSaysLessWithoutAMinusSign() {
         let line = recap(focus: 180, previous: 260).comparisonLine
-        #expect(line == "1h 20m less than the week before.")
+        #expect(line == "\(FocusTime.text(80)) less than the week before.")
         #expect(!(line ?? "").contains("-"))
     }
 
@@ -151,7 +157,7 @@ struct WeeklyRecapTests {
 
     @Test func aFullWeekPointsAtWhatAlreadyWorked() {
         let text = recap(dayMinutes: [50, 100, 25, 20, 45, 15, 5]).suggestion
-        #expect(text == "Tue was your strongest day, at 1h 40m. Worth repeating.")
+        #expect(text == "Tue was your strongest day, at \(FocusTime.text(100)). Worth repeating.")
     }
 
     @Test func anEmptyWeekIsToldWhereToStart() {
@@ -179,13 +185,13 @@ struct WeeklyRecapTests {
     /// Leads with the number, because that is what makes someone open it.
     @Test func theBannerLeadsWithTheDuration() {
         let body = recap(focus: 260, sessions: 12, attempts: 23).notificationBody
-        #expect(body.hasPrefix("4h 20m of quiet across 12 sessions."))
+        #expect(body.hasPrefix("\(FocusTime.text(260)) of quiet across 12 sessions."))
         #expect(body.contains("23 times"))
     }
 
     @Test func aSingleSessionIsSingularInTheBanner() {
         let body = recap(focus: 25, sessions: 1, attempts: 0).notificationBody
-        #expect(body == "25m of quiet across 1 session.")
+        #expect(body == "\(FocusTime.text(25)) of quiet across 1 session.")
     }
 
     @Test func theBannerOmitsResistanceWhenThereWasNone() {

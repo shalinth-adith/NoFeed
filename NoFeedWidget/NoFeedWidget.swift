@@ -289,7 +289,7 @@ struct NoFeedWidgetEntryView: View {
                 Label("NoFeed", systemImage: "circle.circle")
                     .font(.system(size: 13, weight: .semibold))
                     .widgetAccentable()
-                Text("\(snapshot.todayMinutes) min today · \(snapshot.streak)-day streak")
+                Text("\(FocusTime.text(snapshot.todayMinutes)) today · \(snapshot.streak)-day streak")
                     .font(.system(size: 13))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -381,8 +381,13 @@ struct NoFeedWidget: Widget {
 @main
 struct NoFeedWidgetBundle: WidgetBundle {
     var body: some Widget {
-        NoFeedWidget()
+        // Turning the app icon into a widget (long-press the icon, pick a
+        // size) is decided by iOS per size, not by this order: on device,
+        // Small and Medium give the streak widget and Large gives the garden,
+        // its only large size (checked on iOS 27.2, 2026-12-01). Both are
+        // always in Add Widget › NoFeed.
         MoonGardenWidget()
+        NoFeedWidget()
         FocusLiveActivity()
         if #available(iOS 18.0, *) {
             StartFocusControl()

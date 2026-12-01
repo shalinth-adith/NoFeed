@@ -51,6 +51,7 @@ struct NoFeedApp: App {
             DebugSeed.clearHistoryIfRequested()
             DebugSeed.clearSchedulesIfRequested()
             DebugSeed.seedDemoHistoryIfRequested()
+            DebugSeed.growGardenTodayIfRequested()
             DebugSeed.seedManyProfilesIfRequested()
             // Stored-property initializers run before this body, so `profiles`
             // has already fetched by the time the seed inserts anything. The

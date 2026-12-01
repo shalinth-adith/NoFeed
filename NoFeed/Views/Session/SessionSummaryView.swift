@@ -118,64 +118,66 @@ struct SessionSummaryView: View {
 
     private func completed(_ summary: SessionSummary) -> some View {
         VStack(spacing: 0) {
-            Spacer(minLength: 0)
+            // Centred when it fits; scrolls when it does not (a small
+            // phone, a larger text size), so nothing is cut to "…" and
+            // nothing slides under the buttons, which stay pinned.
+            FitOrScroll {
+                ZStack {
+                    Circle()
+                        .fill(ZTheme.orbHalo(tone: tone(summary), diameter: 108))
+                        .frame(width: 108, height: 108)
+                    CompCheck()
+                        .stroke(tone(summary),
+                                style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                        .frame(width: 40, height: 40)
+                }
+                .padding(.bottom, 30)
 
-            ZStack {
-                Circle()
-                    .fill(ZTheme.orbHalo(tone: tone(summary), diameter: 108))
-                    .frame(width: 108, height: 108)
-                CompCheck()
-                    .stroke(tone(summary),
-                            style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-                    .frame(width: 40, height: 40)
-            }
-            .padding(.bottom, 30)
-
-            Text("You focused for")
-                .font(ZTheme.Font.body(14))
-                .foregroundStyle(ZTheme.Palette.text(0.55))
-
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(summary.completedMinutes, format: .number)
-                    .font(ZTheme.Font.numeral(64, weight: .regular))
-                    .foregroundStyle(ZTheme.Palette.textPrimary)
-                Text("min")
-                    .font(ZTheme.Font.body(22))
+                Text("You focused for")
+                    .font(ZTheme.Font.body(14))
                     .foregroundStyle(ZTheme.Palette.text(0.55))
+
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(summary.completedMinutes, format: .number)
+                        .font(ZTheme.Font.numeral(64, weight: .regular))
+                        .foregroundStyle(ZTheme.Palette.textPrimary)
+                    Text("min")
+                        .font(ZTheme.Font.body(22))
+                        .foregroundStyle(ZTheme.Palette.text(0.55))
+                }
+                .padding(.top, 4)
+
+                Text("A calm, unbroken session.")
+                    .font(ZTheme.Font.display(17, weight: .semibold))
+                    .foregroundStyle(ZTheme.Palette.textPrimary)
+                    .padding(.top, 20)
+
+                Text(weekLine(summary))
+                    .font(ZTheme.Font.body(14))
+                    .foregroundStyle(ZTheme.Palette.text(0.55))
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(2)
+                    .frame(maxWidth: 260)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 6)
+
+                ReflectionChips(selection: $reflection, tone: tone(summary), idPrefix: "summary")
+                    .padding(.top, 30)
+
+                Text("How did it feel?")
+                    .font(ZTheme.Font.body(12))
+                    .foregroundStyle(ZTheme.Palette.text(0.30))
+                    .padding(.top, 12)
+
+                // At most two. The comp leaves this band empty, and a first-ever
+                // session can unlock four badges at once — four stacked lines turn
+                // the calmest screen in the app into a list. The rest are still
+                // earned and stored; there is no screen that lists them yet.
+                ForEach(newBadges.prefix(2)) { badge in
+                    badgeLine(badge, tone: tone(summary))
+                        .padding(.top, 16)
+                }
             }
-            .padding(.top, 4)
-
-            Text("A calm, unbroken session.")
-                .font(ZTheme.Font.display(17, weight: .semibold))
-                .foregroundStyle(ZTheme.Palette.textPrimary)
-                .padding(.top, 20)
-
-            Text(weekLine(summary))
-                .font(ZTheme.Font.body(14))
-                .foregroundStyle(ZTheme.Palette.text(0.55))
-                .multilineTextAlignment(.center)
-                .lineSpacing(2)
-                .frame(maxWidth: 260)
-                .padding(.top, 6)
-
-            ReflectionChips(selection: $reflection, tone: tone(summary), idPrefix: "summary")
-                .padding(.top, 30)
-
-            Text("How did it feel?")
-                .font(ZTheme.Font.body(12))
-                .foregroundStyle(ZTheme.Palette.text(0.30))
-                .padding(.top, 12)
-
-            // At most two. The comp leaves this band empty, and a first-ever
-            // session can unlock four badges at once — four stacked lines turn
-            // the calmest screen in the app into a list. The rest are still
-            // earned and stored; there is no screen that lists them yet.
-            ForEach(newBadges.prefix(2)) { badge in
-                badgeLine(badge, tone: tone(summary))
-                    .padding(.top, 16)
-            }
-
-            Spacer(minLength: 0)
 
             VStack(spacing: 6) {
                 Button("Done") {
@@ -208,51 +210,53 @@ struct SessionSummaryView: View {
 
     private func endedEarly(_ summary: SessionSummary) -> some View {
         VStack(spacing: 0) {
-            Spacer(minLength: 0)
+            // Centred when it fits; scrolls when it does not (a small
+            // phone, a larger text size), so nothing is cut to "…" and
+            // nothing slides under the buttons, which stay pinned.
+            FitOrScroll {
+                // A ring showing how far it actually got — the point of the screen
+                // is that the part you did is real, so it is drawn rather than
+                // described.
+                ZStack {
+                    Circle()
+                        .stroke(ZTheme.Palette.glassStroke, lineWidth: 1.5)
+                    Circle()
+                        .trim(from: 0, to: fractionKept(summary))
+                        .stroke(tone(summary),
+                                style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    Text(summary.clock)
+                        .font(ZTheme.Font.numeral(26))
+                        .foregroundStyle(ZTheme.Palette.textPrimary)
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
+                        .padding(.horizontal, 12)
+                        .accessibilityLabel(clockSpoken(summary))
+                        .accessibilityIdentifier("summary-elapsed-clock")
+                }
+                .frame(width: 130, height: 130)
+                .padding(.bottom, 34)
 
-            // A ring showing how far it actually got — the point of the screen
-            // is that the part you did is real, so it is drawn rather than
-            // described.
-            ZStack {
-                Circle()
-                    .stroke(ZTheme.Palette.glassStroke, lineWidth: 1.5)
-                Circle()
-                    .trim(from: 0, to: fractionKept(summary))
-                    .stroke(tone(summary),
-                            style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text(summary.clock)
-                    .font(ZTheme.Font.numeral(26))
+                Text(headline(summary))
+                    .font(ZTheme.Font.display(22, weight: .semibold))
                     .foregroundStyle(ZTheme.Palette.textPrimary)
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-                    .padding(.horizontal, 12)
-                    .accessibilityLabel(clockSpoken(summary))
-                    .accessibilityIdentifier("summary-elapsed-clock")
+                    .multilineTextAlignment(.center)
+
+                Text("Some days that\u{2019}s what there is. \(keptPhrase(summary)) still count — nothing about today is broken.")
+                    .font(ZTheme.Font.body(14))
+                    .foregroundStyle(ZTheme.Palette.text(0.55))
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(3)
+                    .frame(maxWidth: 264)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
+
+                Text(streakLine(summary))
+                    .font(ZTheme.Font.body(12))
+                    .foregroundStyle(ZTheme.Palette.text(0.30))
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 18)
             }
-            .frame(width: 130, height: 130)
-            .padding(.bottom, 34)
-
-            Text(headline(summary))
-                .font(ZTheme.Font.display(22, weight: .semibold))
-                .foregroundStyle(ZTheme.Palette.textPrimary)
-                .multilineTextAlignment(.center)
-
-            Text("Some days that\u{2019}s what there is. \(keptPhrase(summary)) still count — nothing about today is broken.")
-                .font(ZTheme.Font.body(14))
-                .foregroundStyle(ZTheme.Palette.text(0.55))
-                .multilineTextAlignment(.center)
-                .lineSpacing(3)
-                .frame(maxWidth: 264)
-                .padding(.top, 10)
-
-            Text(streakLine(summary))
-                .font(ZTheme.Font.body(12))
-                .foregroundStyle(ZTheme.Palette.text(0.30))
-                .multilineTextAlignment(.center)
-                .padding(.top, 18)
-
-            Spacer(minLength: 0)
 
             VStack(spacing: 6) {
                 Button("Try a shorter one — \(shorterMinutes(summary)) min") {
@@ -398,5 +402,28 @@ private struct CompCheck: Shape {
         path.addLine(to: p(21, 34))   // l8 8
         path.addLine(to: p(37, 16))   // l16 -18
         return path
+    }
+}
+
+/// The summary's content: centred in the space above the buttons when it fits,
+/// scrolling when it does not. Without this a long week line was cut to "…"
+/// and a badge slid under Done at larger text sizes.
+private struct FitOrScroll<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                content
+                Spacer(minLength: 0)
+            }
+            ScrollView {
+                VStack(spacing: 0) { content }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+            }
+            .scrollIndicators(.hidden)
+        }
     }
 }

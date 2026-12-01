@@ -2,9 +2,10 @@
 //  MoonGardenTests.swift
 //  NoFeedTests
 //
-//  The Moon Garden's rules: one plant per finished session, grown by its
-//  length, in its profile's tone; only this week; a full plot keeps the
-//  longest; fireflies capped; and the widget's copy turns over with the week.
+//  The Moon Garden's rules: one plant per day, grown by how many sessions
+//  were finished that day (not how long they were), in the day's main tone;
+//  only this week; fireflies capped; and the widget's copy turns over with
+//  the week.
 //
 
 import Testing
@@ -29,32 +30,50 @@ struct MoonGardenTests {
                            minutes: minutes, accentHex: hex)
     }
 
-    @Test func longerSessionsGrowTaller() {
-        #expect(GardenPlant.stage(forMinutes: 5) == .sprout)
-        #expect(GardenPlant.stage(forMinutes: 15) == .leaf)
-        #expect(GardenPlant.stage(forMinutes: 30) == .bud)
-        #expect(GardenPlant.stage(forMinutes: 49) == .bud)
-        #expect(GardenPlant.stage(forMinutes: 50) == .flower)
-        #expect(GardenPlant.stage(forMinutes: 480) == .flower)
+    /// The number of sessions grows the plant; five in a day is a flower.
+    @Test func moreSessionsInADayGrowFurther() {
+        #expect(GardenPlant.stage(forSessions: 1) == .sprout)
+        #expect(GardenPlant.stage(forSessions: 2) == .leaf)
+        #expect(GardenPlant.stage(forSessions: 3) == .bud)
+        #expect(GardenPlant.stage(forSessions: 4) == .bud)
+        #expect(GardenPlant.stage(forSessions: 5) == .flower)
+        #expect(GardenPlant.stage(forSessions: 12) == .flower)
     }
 
-    @Test func eachFinishedSessionThisWeekPlantsOne() {
+    /// Five five-minute sessions flower as well as five long ones.
+    @Test func lengthDoesNotMatter() {
+        let short = MoonGarden.make(for: monday, sessions: (0..<5).map { session(1, 5, hour: $0) },
+                                    attempts: 0, calendar: calendar)
+        let long = MoonGarden.make(for: monday, sessions: (0..<5).map { session(1, 90, hour: $0 * 2) },
+                                   attempts: 0, calendar: calendar)
+        #expect(short.plants.first?.stage == .flower)
+        #expect(long.plants.first?.stage == .flower)
+        #expect(MoonGarden.make(for: monday, sessions: [session(1, 240)], attempts: 0,
+                                calendar: calendar).plants.first?.stage == .sprout)
+    }
+
+    /// One plant per day that had a session, in its own patch; a day with
+    /// none leaves its patch bare; last week and next week are left out.
+    @Test func eachDayGrowsOnePlant() {
         let garden = MoonGarden.make(for: monday,
-                                     sessions: [session(-1, 60), session(0, 25, "D6A85C"), session(2, 55), session(7, 40)],
+                                     sessions: [session(-1, 60), session(0, 25, hour: 1), session(0, 10, hour: 3),
+                                                session(3, 55), session(7, 40)],
                                      attempts: 3, calendar: calendar)
-        #expect(garden.plants.count == 2)                         // last Sunday and next Monday left out
-        #expect(garden.plants.map(\.accentHex) == ["D6A85C", "7C93E8"])  // planted in order, in their tones
-        #expect(garden.flowerCount == 1)
+        #expect(garden.plants.count == 2)
+        #expect(garden.plants.map(\.dayIndex) == [0, 3])
+        #expect(garden.plants.map(\.sessions) == [2, 1])
+        #expect(garden.plants.map(\.minutes) == [35, 55])
+        #expect(garden.sessionCount == 3)
         #expect(garden.fireflies == 3)
     }
 
-    /// A full plot keeps the longest sessions, still in the order planted.
-    @Test func aFullPlotKeepsTheLongest() {
-        var sessions = (0..<MoonGarden.maxPlants).map { session(0, 10, hour: $0 % 20) }
-        sessions.append(session(6, 90, "9B8AD6"))
-        let garden = MoonGarden.make(for: monday, sessions: sessions, attempts: 0, calendar: calendar)
-        #expect(garden.plants.count == MoonGarden.maxPlants)
-        #expect(garden.plants.last?.accentHex == "9B8AD6")
+    /// The day's plant is in the tone most of its sessions were in.
+    @Test func aDayTakesItsMainTone() {
+        let garden = MoonGarden.make(for: monday,
+                                     sessions: [session(2, 25, "D6A85C", hour: 1), session(2, 50, "7C93E8", hour: 2),
+                                                session(2, 15, "D6A85C", hour: 3)],
+                                     attempts: 0, calendar: calendar)
+        #expect(garden.plants.first?.accentHex == "D6A85C")
     }
 
     @Test func firefliesAreCapped() {
@@ -63,59 +82,47 @@ struct MoonGardenTests {
         #expect(garden.isEmpty)
     }
 
-    /// A plant keeps its place: the same session gives the same seed.
+    /// A plant keeps its shape as its day grows: the same day gives the same seed.
     @Test func plantsAreStable() {
         let a = MoonGarden.make(for: monday, sessions: [session(1, 30)], attempts: 0, calendar: calendar)
-        let b = MoonGarden.make(for: monday, sessions: [session(1, 30), session(2, 20)], attempts: 0, calendar: calendar)
-        #expect(a.plants.first == b.plants.first)
+        let b = MoonGarden.make(for: monday, sessions: [session(1, 30), session(1, 20, hour: 2)],
+                                attempts: 0, calendar: calendar)
+        #expect(a.plants.first?.seed == b.plants.first?.seed)
+        #expect(b.plants.first?.stage == .leaf)
     }
 
-    // MARK: - The small widget's single plant
-
-    /// One plant the whole week grows: a seed, then about a stage every two
-    /// sessions, in flower from seven (roughly one a day).
-    @Test func theWeekGrowsOnePlant() {
-        func stage(_ count: Int) -> GardenPlant.Stage? {
-            MoonGarden.make(for: monday, sessions: (0..<count).map { session(0, 25, hour: $0) },
-                            attempts: 0, calendar: calendar).weekStage
-        }
-        #expect(stage(0) == nil)
-        #expect(stage(1) == .sprout)
-        #expect(stage(3) == .leaf)
-        #expect(stage(5) == .bud)
-        #expect(stage(7) == .flower)
-        #expect(stage(15) == .flower)
-    }
-
-    @Test func theSinglePlantTakesTheWeeksMainTone() {
-        let garden = MoonGarden.make(for: monday,
-                                     sessions: [session(0, 25, "D6A85C"), session(1, 25, "7C93E8"), session(2, 25, "D6A85C")],
+    /// The small widget shows today's plant, and nothing on a day without one.
+    @Test func todaysPlant() {
+        let garden = MoonGarden.make(for: monday, sessions: [session(0, 30), session(2, 20)],
                                      attempts: 0, calendar: calendar)
-        #expect(garden.dominantHex == "D6A85C")
-        #expect(MoonGarden.empty(weekStart: monday).dominantHex == nil)
+        #expect(garden.plant(on: monday.addingTimeInterval(2 * 86_400 + 3600), calendar: calendar)?.dayIndex == 2)
+        #expect(garden.plant(on: monday.addingTimeInterval(86_400), calendar: calendar) == nil)
     }
 
-    // MARK: - The medium widget: one plant per day
+    // MARK: - The widget's timeline
 
-    /// Each day's longest session, in day order, so a busy week still reads.
-    @Test func onePlantPerDayKeepsEachDaysLongest() {
-        let garden = MoonGarden.make(for: monday,
-                                     sessions: [session(0, 20, hour: 1), session(0, 55, "D6A85C", hour: 3),
-                                                session(2, 10, hour: 2), session(2, 30, "7FBE9A", hour: 5),
-                                                session(4, 45, hour: 1)],
+    /// The widget redraws at every midnight left in the week and at the start
+    /// of next week: a minute before midnight, the next redraw is midnight.
+    @Test func theWidgetRedrawsEachMidnight() {
+        let thursday2359 = monday.addingTimeInterval(3 * 86_400 + 15 * 3600 - 60)   // 23:59 Thursday
+        let dates = GardenStore.timelineDates(after: thursday2359, calendar: calendar)
+        let friday = calendar.date(byAdding: .day, value: 4, to: calendar.startOfDay(for: monday))!
+        #expect(dates.first == thursday2359)
+        #expect(dates[1] == friday)                         // one minute later, not next week
+        #expect(dates.count == 5)                           // now, Fri, Sat, Sun midnights, next Monday
+        #expect(dates.last == calendar.date(byAdding: .day, value: 7, to: calendar.startOfDay(for: monday)))
+        #expect(zip(dates, dates.dropFirst()).allSatisfy { $0 < $1 })
+    }
+
+    /// What the small widget shows across that midnight: today's flower until
+    /// 23:59, a seed from 00:00 (no plant on the new day yet).
+    @Test func theSmallWidgetIsASeedAfterMidnight() {
+        let garden = MoonGarden.make(for: monday, sessions: (0..<5).map { session(3, 10, hour: $0) },
                                      attempts: 0, calendar: calendar)
-        let daily = garden.onePerDay(calendar: calendar)
-        #expect(daily.map(\.minutes) == [55, 30, 45])
-        #expect(daily.map(\.accentHex) == ["D6A85C", "7FBE9A", "7C93E8"])
-    }
-
-    /// A garden saved before plants kept their date still shows, as the
-    /// seven longest.
-    @Test func undatedPlantsFallBackToTheLongestSeven() {
-        let plants = (0..<10).map { GardenPlant(seed: UInt64($0), accentHex: "7C93E8", minutes: 10 + $0) }
-        let daily = MoonGarden(weekStart: monday, plants: plants, fireflies: 0).onePerDay(calendar: calendar)
-        #expect(daily.count == 7)
-        #expect(daily.map(\.minutes) == Array(13...19))
+        let dates = GardenStore.timelineDates(after: monday.addingTimeInterval(3 * 86_400 + 15 * 3600 - 60),
+                                              calendar: calendar)
+        #expect(garden.plant(on: dates[0], calendar: calendar)?.stage == .flower)
+        #expect(garden.plant(on: dates[1], calendar: calendar) == nil)
     }
 
     // MARK: - The widget's copy
@@ -146,5 +153,6 @@ struct MoonGardenTests {
         #expect(current.isEmpty)
         #expect(calendar.isDate(current.weekStart, equalTo: nextWeek, toGranularity: .weekOfYear))
         #expect(GardenStore.nextWeekStart(after: monday, calendar: calendar) == calendar.date(byAdding: .day, value: 7, to: calendar.startOfDay(for: monday)))
+        #expect(GardenStore.nextDayStart(after: monday, calendar: calendar) == calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: monday)))
     }
 }

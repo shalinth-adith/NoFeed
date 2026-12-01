@@ -314,6 +314,36 @@ enum DebugSeed {
         try? context.save()
     }
 
+    /// `NoFeedGrowGardenToday 2` — record that many finished 5-minute Work
+    /// sessions today, then refresh the widgets exactly as a real session
+    /// does. Simulator cannot run a real session (no Screen Time), and the
+    /// Moon Garden grows by sessions per day, so this is how to watch the
+    /// Home Screen widget grow, one launch at a time. Adds on every launch.
+    @MainActor
+    static func growGardenTodayIfRequested(
+        context: NSManagedObjectContext = PersistenceController.shared.container.viewContext
+    ) {
+        guard let raw = argument(after: "NoFeedGrowGardenToday"), let count = Int(raw), count > 0 else { return }
+        let now = Date()
+        for i in 0..<count {
+            let ended = now.addingTimeInterval(Double(-i) * 60)
+            let session = FocusSession(context: context)
+            session.id = UUID()
+            session.profileName = "Work"
+            session.plannedMinutes = 5
+            session.completedMinutes = 5
+            session.kind = "focus"
+            session.wasCompleted = true
+            session.endedEarly = false
+            session.startedAt = ended.addingTimeInterval(-5 * 60)
+            session.endedAt = ended
+            session.note = "\(demoMarker) · Garden"
+        }
+        try? context.save()
+        WidgetRefresh.sessionChanged(history: SessionHistory(context: context))
+        print("[NoFeed] DebugSeed.growGardenToday: added \(count) sessions")
+    }
+
     private static func isSeeded(in context: NSManagedObjectContext) -> Bool {
         let request = FocusSession.fetchRequest()
         request.predicate = NSPredicate(format: "note BEGINSWITH %@", demoMarker)

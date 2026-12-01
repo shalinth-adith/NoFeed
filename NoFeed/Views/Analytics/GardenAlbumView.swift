@@ -69,6 +69,6 @@ struct GardenAlbumView: View {
 
     private func weekLabel(_ garden: MoonGarden) -> String {
         let week = String(localized: "Week of \(garden.weekStart.formatted(.dateTime.day().month(.abbreviated)))")
-        return week + " · " + String(localized: "\(garden.plants.count) planted")
+        return week + " · " + String(localized: "\(garden.sessionCount) sessions")
     }
 }

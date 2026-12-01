@@ -99,14 +99,15 @@ struct WeeklyRecapView: View {
                 .foregroundStyle(ZTheme.Palette.text(0.30))
                 .padding(.top, 4)
 
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(recap.durationText)
-                    .font(ZTheme.Font.numeral(56, weight: .regular))
-                    .foregroundStyle(ZTheme.Palette.textPrimary)
-                Text("of quiet")
-                    .font(ZTheme.Font.body(17))
-                    .foregroundStyle(ZTheme.Palette.text(0.55))
-            }
+            // Numbers large, units small, kept whole: "2 hrs 3 min of quiet",
+            // never "2 hrs of quiet / 3 min" broken across the label.
+            (FocusTime.styled(recap.focusMinutes, number: ZTheme.Font.numeral(56, weight: .regular),
+                              unit: ZTheme.Font.body(20), color: ZTheme.Palette.textPrimary)
+             + Text(verbatim: "  ")
+             + Text("of quiet")
+                .font(ZTheme.Font.body(17))
+                .foregroundColor(ZTheme.Palette.text(0.55)))
+                .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 24)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(recap.durationText) of quiet this week")

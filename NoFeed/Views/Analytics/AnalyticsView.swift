@@ -188,9 +188,9 @@ struct AnalyticsView: View {
 
     private var gardenCaption: String {
         if garden.isEmpty {
-            return String(localized: "Finish a focus session and something grows here. Longer sessions grow taller, and a new plot starts each week.")
+            return String(localized: "Each day grows one plant. Every focus session grows it a step, and five in a day open it into an eclipse. A new plot starts each week.")
         }
-        let plants = String(localized: "\(garden.plants.count) planted this week")
+        let plants = String(localized: "\(garden.sessionCount) focus sessions")
         let flowers = garden.flowerCount > 0 ? " · " + String(localized: "\(garden.flowerCount) in flower") : ""
         let fireflies = garden.fireflies > 0 ? " · " + String(localized: "\(garden.fireflies) fireflies") : ""
         return plants + flowers + fireflies
@@ -306,16 +306,16 @@ struct AnalyticsView: View {
     private var weeklyGoalHours: Double { Double(dailyGoalMinutes * 7) / 60 }
     private var weeklySessionsGoal: Int { dailySessionsGoal * 7 }
 
-    /// "+1.1 h vs last week" / "−0.4 h vs last week" / "Same as last week".
+    /// "+1 hr 10 min vs last week" / "−25 min vs last week" / "Same as last week".
     private var deltaText: String {
         // Same rule as the recap: a first week has nothing to be compared to,
         // and "+6.9 h vs last week" against a week that never happened is
         // noise (review 2.3, L3).
         guard hadPreviousWeek else { return String(localized: "Your first week") }
-        let delta = Double(weekMinutes - previousWeekMinutes) / 60
-        if abs(delta) < 0.05 { return String(localized: "Same as last week") }
+        let delta = weekMinutes - previousWeekMinutes
+        if abs(delta) < 3 { return String(localized: "Same as last week") }
         let sign = delta > 0 ? "+" : "−"
-        return String(localized: "\(sign)\(String(format: "%.1f", abs(delta))) h vs last week")
+        return String(localized: "\(sign)\(FocusTime.text(abs(delta))) vs last week")
     }
 
     // MARK: - Header
@@ -339,20 +339,23 @@ struct AnalyticsView: View {
 
     private var weeklyHours: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(String(format: "%.1f", weekHours))
-                    .font(ZTheme.Font.numeral(52, weight: .regular))
-                    .foregroundStyle(ZTheme.Palette.textPrimary)
-                Text("hours this week")
-                    .font(ZTheme.Font.body(16))
-                    .foregroundStyle(ZTheme.Palette.text(0.55))
-            }
+            // "25 min", "1 hr 25 min", "7 hr": the numbers large, the units
+            // small. "0.1 hours" said six minutes in a way nobody reads.
+            (FocusTime.styled(weekMinutes, number: ZTheme.Font.numeral(52, weight: .regular),
+                               unit: ZTheme.Font.body(18), color: ZTheme.Palette.textPrimary)
+             + Text(verbatim: "  ")
+             + Text("this week")
+                .font(ZTheme.Font.body(16))
+                .foregroundColor(ZTheme.Palette.text(0.55)))
+                .fixedSize(horizontal: false, vertical: true)
             Text(deltaText)
                 .font(ZTheme.Font.body(13))
                 .foregroundStyle(ZTheme.Palette.text(0.55))
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(String(format: "%.1f", weekHours)) hours focused this week. \(deltaText)")
+        .accessibilityLabel(Text(verbatim: FocusTime.text(weekMinutes, width: .wide) + " "
+                                 + String(localized: "this week") + ". " + deltaText))
+        .accessibilityIdentifier("insights-week-total")
     }
 
     /// Shield hits this week. The Shield extensions record every attempt to open
@@ -514,7 +517,7 @@ struct AnalyticsView: View {
     private var goalRows: some View {
         VStack(alignment: .leading, spacing: 0) {
             goalRow(title: "Weekly focus",
-                    value: "\(String(format: "%.1f", weekHours)) / \(trimmed(weeklyGoalHours)) h",
+                    value: "\(FocusTime.text(weekMinutes)) / \(FocusTime.text(dailyGoalMinutes * 7))",
                     progress: weeklyGoalHours > 0 ? weekHours / weeklyGoalHours : 0,
                     fill: tone)
             hairline()
@@ -602,12 +605,6 @@ struct AnalyticsView: View {
     }
 
     /// "10" not "10.0" for whole-hour goals.
-    private func trimmed(_ hours: Double) -> String {
-        hours.truncatingRemainder(dividingBy: 1) == 0
-            ? String(Int(hours))
-            : String(format: "%.1f", hours)
-    }
-
     private func hairline(strong: Bool = false) -> some View {
         Rectangle()
             .fill(strong ? ZTheme.Palette.glassStroke : ZTheme.Palette.glassStroke.opacity(0.6))

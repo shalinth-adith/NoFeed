@@ -235,7 +235,7 @@ struct SettingsView: View {
     private var goalSection: some View {
         Section {
             Stepper(value: $dailyGoalMinutes, in: 30...480, step: 30) {
-                LabeledContent("Daily focus goal", value: "\(dailyGoalMinutes) min")
+                LabeledContent("Daily focus goal", value: FocusTime.text(dailyGoalMinutes))
             }
             Stepper(value: $dailySessionsGoal, in: 1...12, step: 1) {
                 LabeledContent("Daily sessions goal", value: "\(dailySessionsGoal)")

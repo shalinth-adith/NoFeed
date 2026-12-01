@@ -57,9 +57,13 @@ struct WeeklyRecapShareCard: View {
                     .foregroundStyle(ink.opacity(0.45))
                     .padding(.top, 10)
 
-                Text(recap.durationText)
-                    .font(ZTheme.Font.numeral(64, weight: .regular))
-                    .foregroundStyle(ink)
+                // Numbers large, units small, on one line: "4 hr 20 min" at
+                // 64pt is wider than the card.
+                FocusTime.styled(recap.focusMinutes, number: ZTheme.Font.numeral(64, weight: .regular),
+                                 unit: ZTheme.Font.body(22), color: ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(.horizontal, 24)
                     .padding(.top, 2)
 
                 Text("of quiet")

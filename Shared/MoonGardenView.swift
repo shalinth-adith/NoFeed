@@ -3,12 +3,12 @@
 //  NoFeed (shared: app + NoFeedWidget)
 //
 //  Draws a `MoonGarden`: a night sky with the eclipse moon, a low hill, the
-//  week's plants and a few fireflies. Drawn in code with `Canvas`, so the same
+//  week's plants (one per day, in seven patches) and a few fireflies. Drawn in code with `Canvas`, so the same
 //  view renders in the app, the widget and the share card, at any size.
 //
 //  Everything is deterministic: a plant's place, height and lean come from
-//  its session's seed, so the garden looks the same every time it is drawn
-//  and a new session adds one plant without moving the others.
+//  its day's seed, so the garden looks the same every time it is drawn and
+//  a new session grows that day's plant without moving the others.
 //
 //  Same look as the rest of NoFeed: always night, literal hex (widgets and
 //  ImageRenderer resolve adaptive colours unreliably), one tone per plant, no
@@ -18,16 +18,16 @@
 import SwiftUI
 
 struct MoonGardenView: View {
-    /// `garden`: every session of the week, one plant each. `daily`: one
-    /// plant per day, the day's longest (the medium widget). `single`: one
-    /// plant that the whole week grows (the small widget). Smaller widgets
-    /// show less, because a row of every session is too crowded to read.
-    enum Style { case garden, daily, single }
+    /// `garden`: the week, one plant per day. `single`: today's plant alone,
+    /// larger (the small widget, where seven are too many to read).
+    enum Style { case garden, single }
 
     let garden: MoonGarden
     /// The moon's ring, normally the active profile's tone.
     var moonHex: String = "7C93E8"
     var style: Style = .garden
+    /// Which day is today: its patch holds a seed until its first session.
+    var today: Date = Date()
 
     private static let skyTop = Color(hex: "07080A")
     private static let skyBottom = Color(hex: "12151F")
@@ -49,23 +49,26 @@ struct MoonGardenView: View {
     }
 
     private var starCount: Int {
-        switch style {
-        case .garden: return 14
-        case .daily: return 9
-        case .single: return 6
-        }
+        style == .single ? 6 : 12
     }
 
-    /// The plants this style draws.
-    private var shownPlants: [GardenPlant] {
-        style == .daily ? garden.onePerDay() : garden.plants
+    private var todaysPlant: GardenPlant? { garden.plant(on: today) }
+
+    /// Today's patch (0 to 6) when today falls in this garden's week.
+    private var todayIndex: Int? {
+        let calendar = Calendar.current
+        guard calendar.isDate(today, equalTo: garden.weekStart, toGranularity: .weekOfYear) else { return nil }
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: garden.weekStart),
+                                           to: calendar.startOfDay(for: today)).day ?? 0
+        return min(max(days, 0), 6)
     }
 
     private var accessibilityText: String {
-        if garden.isEmpty { return String(localized: "Moon garden, nothing planted yet this week") }
         if style == .single {
-            return String(localized: "Moon garden: one plant grown by \(garden.plants.count) sessions this week")
+            guard let plant = todaysPlant else { return String(localized: "Moon garden: today\u{2019}s seed, waiting for a session") }
+            return String(localized: "Moon garden: today\u{2019}s plant, grown by \(plant.sessions) sessions")
         }
+        if garden.isEmpty { return String(localized: "Moon garden, nothing planted yet this week") }
         return String(localized: "Moon garden: \(garden.plants.count) plants, \(garden.flowerCount) in flower, \(garden.fireflies) fireflies")
     }
 
@@ -134,51 +137,59 @@ struct MoonGardenView: View {
     // MARK: - Plants
 
     private func drawPlants(_ context: inout GraphicsContext, _ size: CGSize) {
-        let plants = shownPlants
-        guard !plants.isEmpty else {
-            drawSeed(&context, size)
-            return
-        }
         if style == .single {
             drawSinglePlant(&context, size)
             return
         }
-        let left = size.width * 0.07, right = size.width * 0.93
-        let slot = (right - left) / CGFloat(max(plants.count, 1))
-        let scale = size.height
+        // Seven patches, Monday (or the region's first day) on the left. A
+        // day with no session is bare ground; today's waits as a seed.
+        let left = size.width * 0.06, right = size.width * 0.94
+        let slot = (right - left) / 7
+        func x(_ index: Int, _ random: inout GardenRandom) -> CGFloat {
+            left + slot * (CGFloat(index) + 0.5) + (random.unit() - 0.5) * slot * 0.3
+        }
 
-        for (index, plant) in plants.enumerated() {
+        if let index = todayIndex, todaysPlant == nil {
+            var random = GardenRandom(seed: UInt64(index + 1))
+            drawSeed(&context, size, x: x(index, &random), scale: 0.7)
+        } else if garden.isEmpty {
+            drawSeed(&context, size, x: size.width * 0.5, scale: 1)
+        }
+
+        for plant in garden.plants {
             var random = GardenRandom(seed: plant.seed)
-            let x = left + slot * (CGFloat(index) + 0.5) + (random.unit() - 0.5) * slot * 0.5
-            let base = CGPoint(x: x, y: groundY(x, size) + 1)
-            let height = scale * stemHeight(plant.stage) * (0.85 + random.unit() * 0.3)
-            let lean = (random.unit() - 0.5) * height * 0.35
+            let px = x(plant.dayIndex, &random)
+            let base = CGPoint(x: px, y: groundY(px, size) + 1)
+            let height = size.height * stemHeight(plant.stage) * (0.9 + random.unit() * 0.2)
+            let lean = (random.unit() - 0.5) * height * 0.3
             let top = CGPoint(x: base.x + lean, y: base.y - height)
-            let tone = GardenTone.color(plant.accentHex)
-            drawPlant(&context, plant.stage, base: base, top: top, height: height, tone: tone, random: &random)
+            drawPlant(&context, plant.stage, base: base, top: top, height: height,
+                      tone: GardenTone.color(plant.accentHex), random: &random)
         }
     }
 
-    /// The small widget: one plant, centred and larger, grown as far as the
-    /// week has grown it, in the tone the week was mostly spent in.
+    /// The small widget: today's plant alone, centred and larger. Before the
+    /// day's first session, a seed.
     private func drawSinglePlant(_ context: inout GraphicsContext, _ size: CGSize) {
-        guard let stage = garden.weekStage else { return }
-        var random = GardenRandom(seed: UInt64(bitPattern: Int64(garden.weekStart.timeIntervalSinceReferenceDate)) &+ 3)
         let x = size.width * 0.46
+        guard let plant = todaysPlant else {
+            drawSeed(&context, size, x: x, scale: 1)
+            return
+        }
+        var random = GardenRandom(seed: plant.seed)
         let base = CGPoint(x: x, y: groundY(x, size) + 1)
-        let height = size.height * stemHeight(stage) * 1.45
+        let height = size.height * stemHeight(plant.stage) * 1.45
         let top = CGPoint(x: base.x + (random.unit() - 0.5) * height * 0.18, y: base.y - height)
-        drawPlant(&context, stage, base: base, top: top, height: height,
-                  tone: GardenTone.color(garden.dominantHex ?? moonHex), random: &random)
+        drawPlant(&context, plant.stage, base: base, top: top, height: height,
+                  tone: GardenTone.color(plant.accentHex), random: &random)
     }
 
-    /// An empty week: a seed in a small mound of soil, faintly lit, waiting.
-    /// Inviting rather than bare: something is already there to grow.
-    private func drawSeed(_ context: inout GraphicsContext, _ size: CGSize) {
+    /// A seed in a small mound of soil, faintly lit, waiting: an empty day
+    /// looks ready to grow rather than bare.
+    private func drawSeed(_ context: inout GraphicsContext, _ size: CGSize, x: CGFloat, scale: CGFloat) {
         let tone = GardenTone.color(moonHex)
-        let x = size.width * (style == .single ? 0.46 : 0.5)
         let ground = groundY(x, size)
-        let unit = min(size.width, size.height)
+        let unit = min(size.width, size.height) * scale
 
         // The mound.
         let moundWidth = unit * 0.22, moundHeight = unit * 0.05
@@ -243,7 +254,7 @@ struct MoonGardenView: View {
             context.fill(Path(ellipseIn: CGRect(x: top.x - r * 0.75, y: top.y - r * 1.4, width: r * 1.5, height: r * 2)),
                          with: .color(tone.opacity(0.9)))
         case .flower:
-            drawFlower(&context, at: top, radius: height * 0.12, tone: tone, random: &random)
+            drawFlower(&context, at: top, radius: height * 0.13, tone: tone, random: &random)
         default:
             break
         }
@@ -259,25 +270,37 @@ struct MoonGardenView: View {
         context.fill(leaf, with: .color(tone.opacity(0.62)))
     }
 
+    /// A day's fifth session opens the bloom into the eclipse: NoFeed's mark,
+    /// a ring of light with a dark disc over it, on a short crown of petals.
+    /// Proportions follow `EclipseMark` (corona, ring, disc), with the disc
+    /// a little smaller so the ring still reads at widget size.
     private func drawFlower(_ context: inout GraphicsContext, at center: CGPoint, radius: CGFloat,
                             tone: Color, random: inout GardenRandom) {
-        // The glow: the one place the garden lights up.
-        context.fill(Path(ellipseIn: CGRect(x: center.x - radius * 3, y: center.y - radius * 3,
-                                            width: radius * 6, height: radius * 6)),
-                     with: .radialGradient(Gradient(colors: [tone.opacity(0.4), tone.opacity(0)]),
-                                           center: center, startRadius: 0, endRadius: radius * 3))
-        let turn = random.unit() * .pi
-        for petal in 0..<5 {
-            let angle = turn + CGFloat(petal) * 2 * .pi / 5
-            let petalCenter = CGPoint(x: center.x + cos(angle) * radius * 0.75,
-                                      y: center.y + sin(angle) * radius * 0.75)
-            context.fill(Path(ellipseIn: CGRect(x: petalCenter.x - radius * 0.55, y: petalCenter.y - radius * 0.55,
-                                                width: radius * 1.1, height: radius * 1.1)),
-                         with: .color(tone))
+        func circle(_ r: CGFloat) -> Path {
+            Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
         }
-        let core = radius * 0.42
-        context.fill(Path(ellipseIn: CGRect(x: center.x - core, y: center.y - core, width: core * 2, height: core * 2)),
-                     with: .color(Color(hex: "F4F1E6")))
+        // The corona: the one place the garden lights up.
+        let corona = radius * 3.2
+        context.fill(circle(corona), with: .radialGradient(
+            Gradient(stops: [.init(color: tone.opacity(0.55), location: 0.34),
+                             .init(color: tone.opacity(0.10), location: 0.62),
+                             .init(color: tone.opacity(0), location: 0.76)]),
+            center: center, startRadius: 0, endRadius: corona))
+
+        // Petals, half hidden behind the ring, so it is still a flower.
+        let turn = random.unit() * .pi
+        for petal in 0..<6 {
+            let angle = turn + CGFloat(petal) * 2 * .pi / 6
+            let petalCenter = CGPoint(x: center.x + cos(angle) * radius * 1.05,
+                                      y: center.y + sin(angle) * radius * 1.05)
+            context.fill(Path(ellipseIn: CGRect(x: petalCenter.x - radius * 0.42, y: petalCenter.y - radius * 0.42,
+                                                width: radius * 0.84, height: radius * 0.84)),
+                         with: .color(tone.opacity(0.55)))
+        }
+
+        // The eclipse: the lit ring, and the disc that covers it.
+        context.fill(circle(radius), with: .color(tone))
+        context.fill(circle(radius * 0.84), with: .color(Color(hex: "080A0E")))
     }
 
     // MARK: - Fireflies
@@ -285,12 +308,7 @@ struct MoonGardenView: View {
     private func drawFireflies(_ context: inout GraphicsContext, _ size: CGSize) {
         guard garden.fireflies > 0 else { return }
         // A few at most in the single style, or they crowd the one plant.
-        let count: Int
-        switch style {
-        case .garden: count = garden.fireflies
-        case .daily: count = min(garden.fireflies, 5)
-        case .single: count = min(garden.fireflies, 3)
-        }
+        let count = style == .single ? min(garden.fireflies, 3) : garden.fireflies
         var random = GardenRandom(seed: UInt64(bitPattern: Int64(garden.weekStart.timeIntervalSinceReferenceDate)) &+ 7)
         let dot = max(1.2, min(size.width, size.height) * 0.012)
         for _ in 0..<count {

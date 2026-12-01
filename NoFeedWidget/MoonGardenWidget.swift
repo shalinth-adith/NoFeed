@@ -3,9 +3,11 @@
 //  NoFeedWidget
 //
 //  The Moon Garden on the Home Screen. Reads the garden the app writes after
-//  every session (`GardenStore`); the timeline's second entry is the start of
-//  next week, so the plot is fresh on Monday (or the region's first day)
-//  even if NoFeed has not been opened. Tapping it opens Insights.
+//  every session (`GardenStore`). The timeline has an entry at every midnight
+//  left in the week, so the small widget's plant goes back to a seed each
+//  day, and one at the start of next week, so the plot is fresh on Monday
+//  (or the region's first day) even if NoFeed has not been opened. Tapping
+//  it opens Insights.
 //
 
 import SwiftUI
@@ -31,23 +33,30 @@ struct MoonGardenProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<MoonGardenEntry>) -> Void) {
         let now = Date()
-        let nextWeek = GardenStore.nextWeekStart(after: now)
-        let entries = [
-            MoonGardenEntry(date: now, garden: GardenStore.current(now: now), moonHex: moonHex),
-            MoonGardenEntry(date: nextWeek, garden: .empty(weekStart: nextWeek), moonHex: moonHex),
-        ]
+        let garden = GardenStore.current(now: now)
+        let dates = GardenStore.timelineDates(after: now)
+        let nextWeek = dates[dates.count - 1]
+        let entries = dates.map { date in
+            MoonGardenEntry(date: date, garden: date == nextWeek ? .empty(weekStart: nextWeek) : garden,
+                            moonHex: moonHex)
+        }
         completion(Timeline(entries: entries, policy: .after(nextWeek.addingTimeInterval(60))))
     }
 
     private var moonHex: String { ProfileDirectory.active()?.accentHex ?? "7C93E8" }
 
-    /// A fair week, for the gallery preview.
+    /// A fair week, for the gallery preview: every day grown, one skipped,
+    /// two in flower.
     static let sample: MoonGarden = {
-        let start = Calendar.current.dateInterval(of: .weekOfYear, for: .now)?.start ?? .now
-        let tones = ["7C93E8", "D6A85C", "7C93E8", "7FBE9A", "7C93E8", "D6A85C", "9B8AD6"]
-        let minutes = [25, 50, 30, 60, 15, 45, 55]
-        let plants = zip(tones, minutes).enumerated().map { index, pair in
-            GardenPlant(seed: UInt64(1000 + index * 7919), accentHex: pair.0, minutes: pair.1)
+        let calendar = Calendar.current
+        let start = calendar.dateInterval(of: .weekOfYear, for: .now)?.start ?? .now
+        let tones = ["7C93E8", "D6A85C", "7C93E8", "7FBE9A", "7C93E8", "D6A85C"]
+        let sessions = [3, 5, 2, 0, 4, 6, 1]
+        var plants: [GardenPlant] = []
+        for (index, count) in sessions.enumerated() where count > 0 {
+            let day = calendar.date(byAdding: .day, value: index, to: start) ?? start
+            plants.append(GardenPlant(seed: UInt64(1000 + index * 7919), accentHex: tones[index % tones.count],
+                                      day: day, dayIndex: index, sessions: count, minutes: count * 25))
         }
         return MoonGarden(weekStart: start, plants: plants, fireflies: 5)
     }()
@@ -64,8 +73,7 @@ struct MoonGardenWidgetView: View {
             switch family {
             case .systemMedium:
                 HStack(spacing: 0) {
-                    // One plant per day: every session is too many here.
-                    MoonGardenView(garden: entry.garden, moonHex: entry.moonHex, style: .daily)
+                    MoonGardenView(garden: entry.garden, moonHex: entry.moonHex, today: entry.date)
                     caption
                         .frame(width: 118, alignment: .leading)
                         .padding(.leading, 12)
@@ -73,15 +81,15 @@ struct MoonGardenWidgetView: View {
                 }
             case .systemLarge:
                 VStack(spacing: 0) {
-                    MoonGardenView(garden: entry.garden, moonHex: entry.moonHex)
+                    MoonGardenView(garden: entry.garden, moonHex: entry.moonHex, today: entry.date)
                     caption
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(14)
                 }
             default:
-                // One plant the week grows: a row of plants is too crowded to
-                // read at this size.
-                MoonGardenView(garden: entry.garden, moonHex: entry.moonHex, style: .single)
+                // Today's plant alone: the week's seven are too many to read
+                // at this size.
+                MoonGardenView(garden: entry.garden, moonHex: entry.moonHex, style: .single, today: entry.date)
             }
         }
         .containerBackground(for: .widget) { Color(hex: "07080A") }
@@ -98,7 +106,7 @@ struct MoonGardenWidgetView: View {
                     .font(.system(size: 13))
                     .foregroundStyle(ink.opacity(0.75))
             } else {
-                Text("\(entry.garden.plants.count) planted")
+                Text("\(entry.garden.sessionCount) sessions")
                     .font(.system(size: 20, weight: .semibold, design: .rounded))
                     .foregroundStyle(ink)
                 if entry.garden.flowerCount > 0 {

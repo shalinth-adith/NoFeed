@@ -103,8 +103,8 @@ struct WeeklyChallengeTests {
 
     @Test func progressTextStopsAtTheTarget() {
         let challenge = WeeklyChallenge(weekStart: monday, kind: .minutes, target: 150, longMinutes: 0)
-        #expect(challenge.progressText(90) == "1h 30m / 2h 30m")
-        #expect(challenge.progressText(400) == "2h 30m / 2h 30m")
+        #expect(challenge.progressText(90) == "\(FocusTime.text(90)) / \(FocusTime.text(150))")
+        #expect(challenge.progressText(400) == "\(FocusTime.text(150)) / \(FocusTime.text(150))")
     }
 
     // MARK: - The service

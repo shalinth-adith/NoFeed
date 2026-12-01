@@ -173,12 +173,6 @@ struct WeeklyRecap: Equatable {
 
     // MARK: - Formatting
 
-    /// "4h 20m" / "4h" / "45m". Drops a zero minute component so whole hours read
-    /// as whole hours.
-    static func duration(_ minutes: Int) -> String {
-        guard minutes >= 60 else { return String(localized: "\(minutes)m") }
-        let hours = minutes / 60
-        let rest = minutes % 60
-        return rest == 0 ? String(localized: "\(hours)h") : String(localized: "\(hours)h \(rest)m")
-    }
+    /// "4 hr 20 min" / "4 hr" / "45 min": see `FocusTime`.
+    static func duration(_ minutes: Int) -> String { FocusTime.text(minutes) }
 }

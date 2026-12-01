@@ -96,6 +96,17 @@ struct SchedulesView: View {
                         .padding(.bottom, 30)
                     }
                     .scrollIndicators(.hidden)
+                    // Rows fade out under the week strip instead of being cut
+                    // by a hard edge, which made a half-scrolled title look
+                    // sliced. At rest nothing is faded (the content starts
+                    // 20pt down).
+                    .mask {
+                        VStack(spacing: 0) {
+                            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                                .frame(height: 16)
+                            Color.black
+                        }
+                    }
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -161,7 +172,9 @@ struct SchedulesView: View {
         let today = calendar.startOfDay(for: Date())
         let daysFromMonday = (calendar.component(.weekday, from: today) + 5) % 7
         let monday = calendar.date(byAdding: .day, value: -daysFromMonday, to: today) ?? today
-        let letters = ["M", "T", "W", "T", "F", "S", "S"]
+        // The phone's language, Monday first ("M D M D F S S" in German).
+        let symbols = calendar.veryShortStandaloneWeekdaySymbols   // Sunday first
+        let letters = (0..<7).map { symbols[($0 + 1) % 7] }
 
         return HStack(spacing: 6) {
             ForEach(0..<7, id: \.self) { offset in

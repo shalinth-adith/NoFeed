@@ -310,16 +310,17 @@ final class QuietSessionScreens: XCTestCase {
         let app = launchToHome(["NoFeedSeedDemoHistory"])
         app.tabBars.buttons["Insights"].tap()
 
-        let hours = app.staticTexts.containing(
-            NSPredicate(format: "label CONTAINS[c] 'hours this week'")).firstMatch
+        // "5 hrs 22 min this week": found by identifier, not by wording.
+        let hours = app.descendants(matching: .any)["insights-week-total"].firstMatch
         XCTAssertTrue(hours.waitForExistence(timeout: 8),
                       "Insights never rendered its weekly total")
         capture(app, "05-insights-top")
 
-        let versus = app.staticTexts.containing(
-            NSPredicate(format: "label CONTAINS[c] 'vs last week' OR label CONTAINS[c] 'Same as last week' OR label CONTAINS[c] 'first week'"))
-            .firstMatch
-        XCTAssertTrue(versus.exists, "The vs-last-week delta (or the first-week line) is missing")
+        let label = hours.label
+        XCTAssertTrue(label.contains("this week"), "The weekly total does not say it is this week's: \(label)")
+        XCTAssertTrue(["vs last week", "Same as last week", "first week"].contains { label.contains($0) },
+                      "The vs-last-week delta (or the first-week line) is missing: \(label)")
+        XCTAssertFalse(label.contains("0."), "The weekly total is a decimal of an hour again: \(label)")
 
         app.swipeUp()
         capture(app, "05-insights-goals")

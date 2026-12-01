@@ -55,7 +55,7 @@ struct GardenShareCard: View {
     }
 
     private var factLine: String {
-        let sessions = String(localized: "\(garden.plants.count) focus sessions")
+        let sessions = String(localized: "\(garden.sessionCount) focus sessions")
         guard garden.flowerCount > 0 else { return sessions }
         return sessions + " · " + String(localized: "\(garden.flowerCount) in flower")
     }

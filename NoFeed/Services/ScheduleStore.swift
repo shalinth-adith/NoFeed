@@ -276,9 +276,7 @@ final class ScheduleStore {
         let raw = (Int(schedule.endHour) * 60 + Int(schedule.endMinute))
             - (Int(schedule.startHour) * 60 + Int(schedule.startMinute))
         let mins = raw > 0 ? raw : raw + 24 * 60
-        let h = mins / 60, m = mins % 60
-        if h == 0 { return String(localized: "\(m)m") }
-        return m == 0 ? String(localized: "\(h)h") : String(localized: "\(h)h\(m)")
+        return FocusTime.text(mins)
     }
 
     /// What the schedule blocks, for the card subtitle.

@@ -309,12 +309,12 @@ struct HomeView: View {
 
     /// "N-day streak · M min today" — the quiet stat line beneath the CTA.
     private var streakFooter: some View {
-        Text("\(analytics.streak())-day streak · \(analytics.todayMinutes()) min today")
+        Text("\(analytics.streak())-day streak · \(FocusTime.text(analytics.todayMinutes())) today")
             .font(ZTheme.Font.body(13))
             .foregroundStyle(ZTheme.Palette.text(0.45))
             .frame(maxWidth: .infinity)
             .padding(.top, 14)
-            .accessibilityLabel("\(analytics.streak()) day streak, \(analytics.todayMinutes()) minutes today")
+            .accessibilityLabel("\(analytics.streak()) day streak, \(FocusTime.text(analytics.todayMinutes(), width: .wide)) today")
     }
 
     private var durationStepper: some View {

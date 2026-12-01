@@ -27,7 +27,11 @@ settings:
     # Deliberately not bumped per release: the same Distribute option rewrites
     # this to a unique value at upload, so the manifest number is not what App
     # Store Connect shows. It only matters if that option is ever switched off.
-    CURRENT_PROJECT_VERSION: "1"
+    # Bumped for development installs too when a widget is added: iOS caches
+    # an app's widget list by build number, and a device that registered the
+    # old list never offers the new widget while the number stays the same
+    # (the Moon Garden, 2026-12-01).
+    CURRENT_PROJECT_VERSION: "3"
     CODE_SIGN_STYLE: Automatic
     # iPhone only (1). iPad (2) is deliberately not claimed: the Quiet layout is a
     # single non-scrolling iPhone column, the hero orb is sized against iPhone
@@ -307,6 +311,7 @@ targets:
       - path: Shared/FocusProfileEntity.swift
       - path: Shared/MoonGarden.swift
       - path: Shared/MoonGardenView.swift
+      - path: Shared/FocusTime.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: me.adithyan.shalinth.Zenly.ZenlyWidget

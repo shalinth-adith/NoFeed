@@ -154,7 +154,7 @@ struct HistoryView: View {
                     .font(ZTheme.Font.display(14, weight: .bold))
                     .foregroundStyle(ZTheme.Palette.text(0.85))
                 Spacer()
-                Text("\(dayMinutes) min")
+                Text(verbatim: FocusTime.text(dayMinutes))
                     .font(ZTheme.Font.body(12))
                     .foregroundStyle(ZTheme.Palette.text(0.45))
             }
@@ -221,9 +221,8 @@ struct HistoryView: View {
         return s
     }
 
-    private func hoursLabel(_ minutes: Int) -> String {
-        minutes >= 60 ? String(localized: "\(minutes / 60)h") : String(localized: "\(minutes)m")
-    }
+    /// "1 hr 30 min", not "1h": the old label dropped the minutes.
+    private func hoursLabel(_ minutes: Int) -> String { FocusTime.text(minutes) }
 
     private func dayLabel(_ date: Date) -> String {
         let cal = Calendar.current

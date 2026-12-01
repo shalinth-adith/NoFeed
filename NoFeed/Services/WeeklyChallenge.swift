@@ -87,13 +87,8 @@ struct WeeklyChallenge: Codable, Equatable {
         }
     }
 
-    /// "2h 30m", "45m", "3h".
-    static func hours(_ minutes: Int) -> String {
-        let h = minutes / 60, m = minutes % 60
-        if h == 0 { return String(localized: "\(m)m") }
-        if m == 0 { return String(localized: "\(h)h") }
-        return String(localized: "\(h)h \(m)m")
-    }
+    /// "2 hr 30 min", "45 min", "3 hr": see `FocusTime`.
+    static func hours(_ minutes: Int) -> String { FocusTime.text(minutes) }
 
     // MARK: - Progress
 

@@ -18,10 +18,11 @@
 import SwiftUI
 
 struct MoonGardenView: View {
-    /// `garden`: every session of the week, one plant each. `single`: one
-    /// plant that the whole week grows (the small widget, where a row of
-    /// plants is too crowded to read).
-    enum Style { case garden, single }
+    /// `garden`: every session of the week, one plant each. `daily`: one
+    /// plant per day, the day's longest (the medium widget). `single`: one
+    /// plant that the whole week grows (the small widget). Smaller widgets
+    /// show less, because a row of every session is too crowded to read.
+    enum Style { case garden, daily, single }
 
     let garden: MoonGarden
     /// The moon's ring, normally the active profile's tone.
@@ -47,6 +48,19 @@ struct MoonGardenView: View {
         .accessibilityLabel(Text(accessibilityText))
     }
 
+    private var starCount: Int {
+        switch style {
+        case .garden: return 14
+        case .daily: return 9
+        case .single: return 6
+        }
+    }
+
+    /// The plants this style draws.
+    private var shownPlants: [GardenPlant] {
+        style == .daily ? garden.onePerDay() : garden.plants
+    }
+
     private var accessibilityText: String {
         if garden.isEmpty { return String(localized: "Moon garden, nothing planted yet this week") }
         if style == .single {
@@ -65,7 +79,7 @@ struct MoonGardenView: View {
 
         // A few faint stars, the same ones all week.
         var random = GardenRandom(seed: UInt64(bitPattern: Int64(garden.weekStart.timeIntervalSinceReferenceDate)))
-        for _ in 0..<(style == .single ? 6 : 14) {
+        for _ in 0..<starCount {
             let point = CGPoint(x: random.unit() * size.width, y: random.unit() * size.height * 0.55)
             let radius = 0.5 + random.unit() * 0.7
             context.fill(Path(ellipseIn: CGRect(x: point.x - radius, y: point.y - radius,
@@ -120,7 +134,7 @@ struct MoonGardenView: View {
     // MARK: - Plants
 
     private func drawPlants(_ context: inout GraphicsContext, _ size: CGSize) {
-        let plants = garden.plants
+        let plants = shownPlants
         guard !plants.isEmpty else {
             drawSeed(&context, size)
             return
@@ -271,7 +285,12 @@ struct MoonGardenView: View {
     private func drawFireflies(_ context: inout GraphicsContext, _ size: CGSize) {
         guard garden.fireflies > 0 else { return }
         // A few at most in the single style, or they crowd the one plant.
-        let count = style == .single ? min(garden.fireflies, 3) : garden.fireflies
+        let count: Int
+        switch style {
+        case .garden: count = garden.fireflies
+        case .daily: count = min(garden.fireflies, 5)
+        case .single: count = min(garden.fireflies, 3)
+        }
         var random = GardenRandom(seed: UInt64(bitPattern: Int64(garden.weekStart.timeIntervalSinceReferenceDate)) &+ 7)
         let dot = max(1.2, min(size.width, size.height) * 0.012)
         for _ in 0..<count {

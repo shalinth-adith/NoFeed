@@ -95,6 +95,29 @@ struct MoonGardenTests {
         #expect(MoonGarden.empty(weekStart: monday).dominantHex == nil)
     }
 
+    // MARK: - The medium widget: one plant per day
+
+    /// Each day's longest session, in day order, so a busy week still reads.
+    @Test func onePlantPerDayKeepsEachDaysLongest() {
+        let garden = MoonGarden.make(for: monday,
+                                     sessions: [session(0, 20, hour: 1), session(0, 55, "D6A85C", hour: 3),
+                                                session(2, 10, hour: 2), session(2, 30, "7FBE9A", hour: 5),
+                                                session(4, 45, hour: 1)],
+                                     attempts: 0, calendar: calendar)
+        let daily = garden.onePerDay(calendar: calendar)
+        #expect(daily.map(\.minutes) == [55, 30, 45])
+        #expect(daily.map(\.accentHex) == ["D6A85C", "7FBE9A", "7C93E8"])
+    }
+
+    /// A garden saved before plants kept their date still shows, as the
+    /// seven longest.
+    @Test func undatedPlantsFallBackToTheLongestSeven() {
+        let plants = (0..<10).map { GardenPlant(seed: UInt64($0), accentHex: "7C93E8", minutes: 10 + $0) }
+        let daily = MoonGarden(weekStart: monday, plants: plants, fireflies: 0).onePerDay(calendar: calendar)
+        #expect(daily.count == 7)
+        #expect(daily.map(\.minutes) == Array(13...19))
+    }
+
     // MARK: - The widget's copy
 
     private func freshDefaults() -> UserDefaults {

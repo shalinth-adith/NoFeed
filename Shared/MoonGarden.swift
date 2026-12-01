@@ -44,6 +44,9 @@ struct GardenPlant: Codable, Equatable, Hashable {
     let seed: UInt64
     let accentHex: String
     let minutes: Int
+    /// When its session started. Optional so a garden saved before this
+    /// existed still decodes (a missing key reads as nil).
+    var plantedAt: Date? = nil
 
     var stage: Stage { Self.stage(forMinutes: minutes) }
 
@@ -84,6 +87,22 @@ struct MoonGarden: Codable, Equatable {
         }
     }
 
+    /// One plant per day, the day's longest session, in day order: at most
+    /// seven, for the medium widget, where every session is too many to read.
+    /// Plants without a date (saved before dates were kept) fall back to the
+    /// seven longest.
+    func onePerDay(calendar: Calendar = .current) -> [GardenPlant] {
+        let dated = plants.filter { $0.plantedAt != nil }
+        guard dated.count == plants.count else {
+            let longest = Set(plants.sorted { $0.minutes > $1.minutes }.prefix(7))
+            return plants.filter { longest.contains($0) }
+        }
+        let days = Dictionary(grouping: dated) { calendar.startOfDay(for: $0.plantedAt!) }
+        return days.keys.sorted().compactMap { day in
+            days[day]?.max { a, b in a.minutes == b.minutes ? a.seed > b.seed : a.minutes < b.minutes }
+        }
+    }
+
     /// The tone the week was mostly spent in, for the single plant.
     var dominantHex: String? {
         let counts = Dictionary(grouping: plants, by: \.accentHex).mapValues(\.count)
@@ -119,7 +138,8 @@ struct MoonGarden: Codable, Equatable {
         let plants = kept.map { session in
             GardenPlant(seed: UInt64(bitPattern: Int64(session.startedAt.timeIntervalSinceReferenceDate * 1000)),
                         accentHex: session.accentHex,
-                        minutes: session.minutes)
+                        minutes: session.minutes,
+                        plantedAt: session.startedAt)
         }
         return MoonGarden(weekStart: weekStart, plants: plants,
                           fireflies: min(max(0, attempts), maxFireflies))

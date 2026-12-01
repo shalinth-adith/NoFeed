@@ -64,7 +64,8 @@ struct MoonGardenWidgetView: View {
             switch family {
             case .systemMedium:
                 HStack(spacing: 0) {
-                    MoonGardenView(garden: entry.garden, moonHex: entry.moonHex)
+                    // One plant per day: every session is too many here.
+                    MoonGardenView(garden: entry.garden, moonHex: entry.moonHex, style: .daily)
                     caption
                         .frame(width: 118, alignment: .leading)
                         .padding(.leading, 12)

@@ -26,7 +26,9 @@ short ones help; Screen Time is not needed to see the garden.
     in the soil before any session this week, a sprout after one, leaves at
     three, a bud at five, and a flower from seven, in the colour of the
     profile used most.
-8. Add the medium one. **Expect** this week's garden and "N planted".
+8. Add the medium one. **Expect** this week's garden, one plant per day (the
+   day's longest session, so at most seven), and "N planted" counting every
+   session.
    Finish a session: **expect** the widget to gain a plant within a minute.
 9. Tap the widget. **Expect** NoFeed to open on Insights.
 10. On the first day of next week, without opening NoFeed, **expect** the

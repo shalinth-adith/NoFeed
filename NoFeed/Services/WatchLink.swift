@@ -43,12 +43,23 @@ final class WatchLink: NSObject {
         let session = WCSession.default
         guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
               state != lastSent, let data = WatchKeys.encode(state) else { return }
+        let faceChanged = lastSent?.phase != state.phase || lastSent?.endsAt != state.endsAt
+            || lastSent?.todaySessions != state.todaySessions
         do {
             try session.updateApplicationContext([WatchKeys.state: data])
             lastSent = state
             print("[NoFeed] WatchLink.push: \(state.phase.rawValue)")
         } catch {
             print("[NoFeed] WatchLink.push failed: \(error)")
+        }
+        // The application context waits until the Watch app next runs. A
+        // complication on the face should change now, so when what it shows
+        // changed (a session started, paused, ended, or today grew a step),
+        // also send the one transfer that wakes the Watch app in the
+        // background. iOS allows about 50 a day; only face changes spend one.
+        if faceChanged, session.isComplicationEnabled, session.remainingComplicationUserInfoTransfers > 0 {
+            session.transferCurrentComplicationUserInfo([WatchKeys.state: data])
+            print("[NoFeed] WatchLink: complication update, \(session.remainingComplicationUserInfoTransfers) left today")
         }
     }
 }

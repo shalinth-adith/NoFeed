@@ -43,8 +43,32 @@ struct WatchState: Codable, Equatable {
     var activeProfileID: UUID?
     /// False until Screen Time access is granted on the iPhone.
     var canBlock: Bool
+    /// The running phase's whole length, so the Watch can draw how far along
+    /// it is. Optional, like everything added after the first release: a
+    /// Watch with an older cached state still decodes it (missing reads nil).
+    var totalSeconds: Int? = nil
+    /// Today's Moon Garden plant: finished focus sessions so far today, and
+    /// its tone. `todayDay` says which day they belong to, so a face that has
+    /// not heard from the iPhone since yesterday shows a seed, not last
+    /// night's flower.
+    var todaySessions: Int? = nil
+    var todayHex: String? = nil
+    var todayDay: Date? = nil
 
     static let empty = WatchState(phase: .idle, isStrict: false, profiles: [], canBlock: false)
+
+    /// When the running phase started, from its end and length.
+    var startedAt: Date? {
+        guard let endsAt, let totalSeconds, totalSeconds > 0 else { return nil }
+        return endsAt.addingTimeInterval(-TimeInterval(totalSeconds))
+    }
+
+    /// Finished sessions on the day containing `now`: zero once that day has
+    /// passed.
+    func sessionsToday(now: Date = Date(), calendar: Calendar = .current) -> Int {
+        guard let todayDay, calendar.isDate(todayDay, inSameDayAs: now) else { return 0 }
+        return todaySessions ?? 0
+    }
 
     /// How long the end-early hold lasts.
     var holdSeconds: Double { isStrict ? 60 : 3 }

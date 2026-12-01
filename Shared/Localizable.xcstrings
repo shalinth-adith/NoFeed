@@ -4291,6 +4291,46 @@
         }
       }
     },
+    "%lld of %lld today" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld heute"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld today"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld hoy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld sur %2$lld aujourd’hui"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日 %1$lld/%2$lld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld hoje"
+          }
+        }
+      }
+    },
     "%lld seconds" : {
       "localizations" : {
         "de" : {
@@ -11475,7 +11515,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GESPERRT"
+            "value" : "ANGEHALTEN"
           }
         },
         "es" : {
@@ -11509,7 +11549,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GESPERRT · %@"
+            "value" : "ANGEHALTEN · %@"
           }
         },
         "es" : {
@@ -12082,6 +12122,40 @@
         }
       }
     },
+    "In flower today" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute in Blüte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En flor hoy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En fleur aujourd’hui"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日は開花"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em flor hoje"
+          }
+        }
+      }
+    },
     "In session · %@ left" : {
       "localizations" : {
         "de" : {
@@ -12520,6 +12594,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Manter"
+          }
+        }
+      }
+    },
+    "LEFT" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ÜBRIG"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QUEDAN"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RESTANT"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "残り"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RESTAM"
           }
         }
       }
@@ -20769,6 +20877,40 @@
         }
       }
     },
+    "Today’s seed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Samen von heute"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La semilla de hoy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La graine du jour"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日の種"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A semente de hoje"
+          }
+        }
+      }
+    },
     "Try a shorter one — %lld min" : {
       "localizations" : {
         "de" : {
@@ -23127,6 +23269,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seu nome"
+          }
+        }
+      }
+    },
+    "Your session's countdown, and today's Moon garden plant." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Countdown deiner Session und die heutige Pflanze im Mondgarten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cuenta atrás de tu sesión y la planta de hoy del jardín lunar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le compte à rebours de ta session et la plante du jour du jardin lunaire."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セッションの残り時間と、月の庭の今日の植物。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A contagem regressiva da sua sessão e a planta de hoje do jardim da lua."
           }
         }
       }

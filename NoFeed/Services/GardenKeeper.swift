@@ -40,6 +40,8 @@ enum GardenKeeper {
         let garden = current(history: history)
         GardenStore.save(garden)
         WidgetCenter.shared.reloadTimelines(ofKind: widgetKind)
+        // The watch face shows today's plant too.
+        WatchLink.shared.push()
         print("[NoFeed] GardenKeeper.refresh: \(garden.plants.count) plants, \(garden.fireflies) fireflies")
     }
 

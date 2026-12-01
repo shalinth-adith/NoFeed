@@ -14,8 +14,16 @@ struct NoFeedWatchApp: App {
 
     var body: some Scene {
         WindowGroup {
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("NoFeedPreviewFace") {
+                WatchFacePreview()
+            } else {
+                WatchRootView().environment(model)
+            }
+            #else
             WatchRootView()
                 .environment(model)
+            #endif
         }
     }
 }

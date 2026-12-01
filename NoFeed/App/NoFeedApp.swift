@@ -233,6 +233,7 @@ struct NoFeedApp: App {
         default: phase = .idle
         }
         let active = phase != .idle
+        let today = GardenStore.current().plant(on: Date())
         return WatchState(
             phase: phase,
             profileName: active ? session.profileName : nil,
@@ -247,7 +248,12 @@ struct NoFeedApp: App {
                                     minutes: Int(profile.focusMinutes))
             },
             activeProfileID: profiles.activeProfileID,
-            canBlock: authorization.isAuthorized)
+            canBlock: authorization.isAuthorized,
+            totalSeconds: active ? session.totalSeconds : nil,
+            // Today's garden plant, for the watch face complication.
+            todaySessions: today?.sessions ?? 0,
+            todayHex: today?.accentHex,
+            todayDay: Calendar.current.startOfDay(for: Date()))
     }
 
     /// "Start" and "End early" from the Watch, run exactly as the iPhone's own

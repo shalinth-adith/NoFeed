@@ -10,6 +10,7 @@
 import Foundation
 import Observation
 import WatchConnectivity
+import WatchKit
 
 @Observable
 @MainActor
@@ -63,9 +64,34 @@ final class WatchModel: NSObject {
     }
 
     private func apply(_ new: WatchState) {
+        let old = state
+        let heardBefore = hasHeardFromPhone
         state = new
         hasHeardFromPhone = true
         UserDefaults.standard.set(WatchKeys.encode(new), forKey: Self.cacheKey)
+        // The watch face complication reads the same state.
+        WatchFaceStore.save(new)
+        if heardBefore { Self.tap(from: old.phase, to: new.phase) }
+    }
+
+    /// A tap on the wrist when the session changes, so a glance is not
+    /// needed: a session began or came back, it was held, or it is over.
+    /// Nothing on the first state (that is the app opening, not a change).
+    private static func tap(from old: WatchState.Phase, to new: WatchState.Phase) {
+        guard old != new else { return }
+        let haptic: WKHapticType?
+        switch (old, new) {
+        case (_, .focus): haptic = .start            // began, or resumed
+        case (_, .held): haptic = .stop
+        case (.focus, .breakTime): haptic = .success // finished, break begins
+        case (.focus, .idle), (.held, .idle): haptic = .success
+        case (.breakTime, .idle): haptic = .notification
+        default: haptic = nil
+        }
+        if let haptic {
+            WKInterfaceDevice.current().play(haptic)
+            print("[NoFeedWatch] haptic \(old.rawValue) -> \(new.rawValue)")
+        }
     }
 }
 
@@ -75,6 +101,13 @@ extension WatchModel: WCSessionDelegate {
                              error: Error?) {
         let context = session.receivedApplicationContext
         let state = WatchKeys.decode(WatchState.self, from: context[WatchKeys.state])
+        Task { @MainActor in if let state { self.apply(state) } }
+    }
+
+    /// A complication update from the iPhone: the Watch app is woken in the
+    /// background so the watch face can change without NoFeed being opened.
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        let state = WatchKeys.decode(WatchState.self, from: userInfo[WatchKeys.state])
         Task { @MainActor in if let state { self.apply(state) } }
     }
 

@@ -39,6 +39,39 @@ struct WatchPayloadTests {
         #expect(WatchState(phase: .focus, isStrict: true, profiles: [], canBlock: true).holdSeconds == 60)
     }
 
+    // MARK: - The ring and the watch face
+
+    /// A Watch holding a state saved before the ring and the garden existed
+    /// still reads it: the new fields are simply empty.
+    @Test func anOlderStateStillDecodes() throws {
+        let old = #"{"phase":"focus","isStrict":false,"profiles":[],"canBlock":true,"endsAt":0}"#
+        let state = try #require(WatchKeys.decode(WatchState.self, from: Data(old.utf8)))
+        #expect(state.phase == .focus)
+        #expect(state.totalSeconds == nil)
+        #expect(state.startedAt == nil)
+        #expect(state.sessionsToday() == 0)
+    }
+
+    /// The ring's start is the end less the phase's length.
+    @Test func theRingKnowsWhenThePhaseBegan() {
+        let end = Date(timeIntervalSinceReferenceDate: 10_000)
+        let state = WatchState(phase: .focus, endsAt: end, isStrict: false, profiles: [], canBlock: true,
+                               totalSeconds: 1500)
+        #expect(state.startedAt == end.addingTimeInterval(-1500))
+    }
+
+    /// Today's plant belongs to today: once the day turns, the face shows a
+    /// seed even if the iPhone has not said anything since.
+    @Test func yesterdaysFlowerIsTodaysSeed() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let today = calendar.date(from: DateComponents(year: 2026, month: 12, day: 2))!
+        let state = WatchState(phase: .idle, isStrict: false, profiles: [], canBlock: true,
+                               todaySessions: 5, todayHex: "7C93E8", todayDay: today)
+        #expect(state.sessionsToday(now: today.addingTimeInterval(20 * 3600), calendar: calendar) == 5)
+        #expect(state.sessionsToday(now: today.addingTimeInterval(25 * 3600), calendar: calendar) == 0)
+    }
+
     @Test func somethingElseIsNotAState() {
         #expect(WatchKeys.decode(WatchState.self, from: Data("nope".utf8)) == nil)
         #expect(WatchKeys.decode(WatchState.self, from: "not data") == nil)

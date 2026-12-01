@@ -99,15 +99,11 @@ struct SessionView: View {
                     // in a way a tap on "Confirm" never is, and it asks nothing.
                     // The VoiceOver shortcut is off for strict for the same
                     // reason — an instant activation would be a side door.
-                    if session.lockActive {
-                        lockedExit
-                    } else {
-                        QuietHoldToEnd(tone: tint,
-                                       idleLabel: .verbatim(holdLabel),
-                                       duration: session.strictLockActive ? 60 : 3,
-                                       allowsAccessibilityShortcut: !session.strictLockActive,
-                                       action: endTapped)
-                    }
+                    QuietHoldToEnd(tone: tint,
+                                   idleLabel: .verbatim(holdLabel),
+                                   duration: session.strictLockActive ? 60 : 3,
+                                   allowsAccessibilityShortcut: !session.strictLockActive,
+                                   action: endTapped)
                 }
                 .padding(.bottom, 40)
             }
@@ -157,32 +153,6 @@ struct SessionView: View {
         if isBreak { return String(localized: "Hold to end the break") }
         if session.strictLockActive { return String(localized: "Hold for a minute to end early — it won\u{2019}t count") }
         return String(localized: "Hold to end early")
-    }
-
-    // MARK: - Locked
-
-    /// A locked session's only way out. Five minutes with a thumb on the
-    /// screen, once a calendar week; no VoiceOver shortcut, for the same reason
-    /// strict has none. When this week's is spent, the screen says when the
-    /// next one comes rather than showing a control that does nothing.
-    @ViewBuilder
-    private var lockedExit: some View {
-        if session.emergencyExitAvailable {
-            QuietHoldToEnd(tone: tint,
-                           idleLabel: .verbatim(String(localized: "Emergency exit \u{2014} hold for five minutes")),
-                           duration: TimeInterval(LockedSession.exitHoldSeconds),
-                           allowsAccessibilityShortcut: false,
-                           action: { session.emergencyExit() })
-                .accessibilityIdentifier("session-emergency-exit")
-        } else {
-            let next = LockedSession.nextExit().formatted(.dateTime.weekday(.wide))
-            Text("This week\u{2019}s emergency exit is used; the next one comes on \(next).")
-                .font(ZTheme.Font.body(13))
-                .foregroundStyle(ZTheme.Palette.text(0.55))
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, ZTheme.Spacing.xl)
-                .accessibilityIdentifier("session-exit-used")
-        }
     }
 
     private func endTapped() {

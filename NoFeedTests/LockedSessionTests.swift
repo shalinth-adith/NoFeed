@@ -2,8 +2,8 @@
 //  LockedSessionTests.swift
 //  NoFeedTests
 //
-//  Locked sessions: no early end, one emergency exit per calendar week, and a
-//  lock that can never outlive its session. `ManagedSettingsStore` does
+//  Locked sessions: strict, plus no app can be deleted, and a lock that can
+//  never outlive its session. `ManagedSettingsStore` does
 //  nothing outside an authorised device, so what is checked here is the state
 //  that decides when the deny goes on and comes off.
 //
@@ -19,20 +19,6 @@ import ManagedSettings
 struct LockedSessionTests {
 
     private let store = ManagedSettingsStore(named: .init("test.zenly.lock"))
-
-    /// A fixed Monday-first week in UTC, so "this week" never depends on the
-    /// machine the tests run on.
-    private var calendar: Calendar {
-        var c = Calendar(identifier: .gregorian)
-        c.firstWeekday = 2
-        c.timeZone = TimeZone(identifier: "UTC")!
-        return c
-    }
-
-    /// Wednesday 2 December 2026, noon UTC.
-    private var wednesday: Date {
-        calendar.date(from: DateComponents(year: 2026, month: 12, day: 2, hour: 12))!
-    }
 
     /// The session tests drive a real controller, which saves its snapshot to
     /// the App Group the app itself restores from. Left behind, it comes back
@@ -88,26 +74,6 @@ struct LockedSessionTests {
         #expect(long.end.timeIntervalSince(now) == 60 * 60 + 60)
     }
 
-    // MARK: - The emergency exit
-
-    @Test func theExitIsThereUntilUsed() {
-        defer { cleanUp() }
-        LockedSession.resetForTests()
-        #expect(LockedSession.exitAvailable(now: wednesday, calendar: calendar))
-    }
-
-    @Test func oneExitPerCalendarWeek() {
-        defer { cleanUp() }
-        LockedSession.recordExit(now: wednesday)
-        // Same week, Sunday evening: still used.
-        let sunday = wednesday.addingTimeInterval(4 * 86_400 + 10 * 3600)
-        #expect(!LockedSession.exitAvailable(now: sunday, calendar: calendar))
-        // Next Monday: back.
-        let monday = calendar.date(from: DateComponents(year: 2026, month: 12, day: 7))!
-        #expect(LockedSession.exitAvailable(now: monday, calendar: calendar))
-        #expect(LockedSession.nextExit(now: wednesday, calendar: calendar) == monday)
-    }
-
     // MARK: - The session
 
     private func startLockedSession(_ controller: FocusSessionController) {
@@ -118,46 +84,25 @@ struct LockedSessionTests {
                               block: .init(), allow: .init())
     }
 
-    @Test func aLockedSessionCannotBeEndedEarly() {
+    /// A lock is strict: no pause, the minute-long hold. Ending early is still
+    /// there, and it lets go of the lock.
+    @Test func aLockedSessionIsStrictAndCanStillBeEnded() {
         defer { cleanUp() }
-        LockedSession.resetForTests()
         let controller = FocusSessionController(
             history: SessionHistory(context: PersistenceController(inMemory: true).container.viewContext))
         startLockedSession(controller)
-        defer { controller.emergencyExit() }
 
         #expect(controller.lockActive)
-        #expect(controller.strictLockActive)   // a lock is always strict
+        #expect(controller.strictLockActive)
         #expect(LockedSession.isLocked())
 
-        controller.endEarly()
-        #expect(controller.phase == .focus)
         controller.pause()
         #expect(!controller.isPaused)
-    }
 
-    @Test func theEmergencyExitEndsItOnceAWeek() {
-        defer { cleanUp() }
-        LockedSession.resetForTests()
-        let controller = FocusSessionController(
-            history: SessionHistory(context: PersistenceController(inMemory: true).container.viewContext))
-
-        startLockedSession(controller)
-        controller.emergencyExit()
+        controller.endEarly()
         #expect(controller.phase == .summary)
         #expect(controller.summary?.endedEarly == true)
         #expect(!LockedSession.isLocked())
-        #expect(!controller.emergencyExitAvailable)
-
-        // A second locked session this week has no exit left.
-        controller.dismissSummary()
-        startLockedSession(controller)
-        controller.emergencyExit()
-        #expect(controller.phase == .focus)
-
-        // Clean up the running session for the tests after this one.
-        LockedSession.resetForTests()
-        controller.emergencyExit()
-        #expect(controller.phase == .summary)
+        #expect(!controller.lockActive)
     }
 }

@@ -62,16 +62,16 @@ A profile with Strict mode on can also be set to **Lock it** (profile editor,
 under Strict mode). Before a locked session starts, an alert explains exactly
 what it does and asks the user to confirm. While it runs:
 
-- it cannot be ended early or paused;
+- it behaves like Strict mode: no pause, and ending early is a one-minute
+  hold on **Hold for a minute to end early**, available at any time;
 - no app can be deleted from the device (`ManagedSettings`
   `application.denyAppRemoval`), so deleting NoFeed is not a way around it.
 
 The restriction is always temporary and always the user's own choice. It ends
 when the session's time is up, including when NoFeed is not running: the
-DeviceActivity monitor releases it. There is also an **emergency exit** once a
-week: hold the button on the session screen for five minutes and the session
-ends at once. Nothing is locked unless the user turns this on for a profile
-and confirms the alert.
+DeviceActivity monitor releases it. Ending the session early releases it at
+once. Nothing is locked unless the user turns this on for a profile and
+confirms the alert.
 
 ### The four tabs
 

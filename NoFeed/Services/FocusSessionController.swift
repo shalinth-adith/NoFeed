@@ -47,7 +47,7 @@ final class FocusSessionController {
     private var focusStartedAt = Date()
     private var isStrict = false
     private var isMindful = false
-    /// "Lock it": no early end, and apps cannot be deleted. Always strict too.
+    /// "Lock it": strict, and apps cannot be deleted while it runs.
     private var isLocked = false
     private var plannedFocusMinutes = 0
     private var breakMinutes = 0
@@ -101,11 +101,8 @@ final class FocusSessionController {
     var isActive: Bool { phase == .focus || phase == .breakTime }
     var strictLockActive: Bool { isStrict && phase == .focus }
 
-    /// A locked session is running: the only way out is the emergency exit.
+    /// A locked session is running: strict, and no app can be deleted.
     var lockActive: Bool { isLocked && phase == .focus }
-
-    /// Whether this week's emergency exit is still unused.
-    var emergencyExitAvailable: Bool { LockedSession.exitAvailable() }
     var canTakeBreak: Bool { breakMinutes > 0 && (summary?.wasCompleted ?? false) }
 
     func currentStreak() -> Int { history.currentStreak() }
@@ -139,7 +136,8 @@ final class FocusSessionController {
         self.accentHex = accentHex
         self.plannedFocusMinutes = focusMinutes
         self.breakMinutes = breakMinutes
-        // A lock is strict and then some: no pause, and no early end at all.
+        // A lock is strict and then some: everything strict does, plus no app
+        // can be deleted.
         self.isLocked = isLocked
         self.isStrict = isStrict || isLocked
         // Strict promises no way out; a pause is a way out. Strict wins.
@@ -381,28 +379,16 @@ final class FocusSessionController {
         Haptics.light()
     }
 
-    /// User ends the focus session before the timer completes.
-    ///
-    /// Refused while locked: the emergency exit is the only way out of a
-    /// locked focus phase. A break after it ends as usual.
+    /// User ends the focus session before the timer completes. A locked
+    /// session ends the same way, after strict's minute-long hold, and the
+    /// lock is released with it.
     func endEarly() {
-        if phase == .focus, isLocked { return }
         ticker?.cancel()
         switch phase {
         case .focus: finishFocus(completed: false)
         case .breakTime: finishBreak()
         default: break
         }
-    }
-
-    /// The once-a-week way out of a locked session, after its five-minute hold.
-    /// Recorded as ended early, like any other early end.
-    func emergencyExit() {
-        guard phase == .focus, isLocked, LockedSession.exitAvailable() else { return }
-        print("[NoFeed] emergencyExit: using this week's exit")
-        LockedSession.recordExit()
-        ticker?.cancel()
-        finishFocus(completed: false)
     }
 
     /// From the summary screen: start the profile's break, or finish.

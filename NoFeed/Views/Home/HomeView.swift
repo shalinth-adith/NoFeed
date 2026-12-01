@@ -381,7 +381,7 @@ struct HomeView: View {
     private var lockMessage: String {
         let end = Date().addingTimeInterval(TimeInterval(selectedMinutes * 60))
         let time = end.formatted(date: .omitted, time: .shortened)
-        return String(localized: "Until \(time) it can\u{2019}t be ended early, and no app can be deleted. One emergency exit a week, behind a five-minute hold.")
+        return String(localized: "Until \(time) no app can be deleted, NoFeed included. Ending early takes a full minute\u{2019}s hold.")
     }
 
     private func beginSession() {

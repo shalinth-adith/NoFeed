@@ -2,14 +2,10 @@
 //  LockedSession.swift
 //  NoFeed (shared: app + NoFeedMonitor)
 //
-//  "Lock it": a stronger strict mode, set per profile. A locked session has no
-//  early end at all, and while it runs no app can be deleted from the phone,
-//  NoFeed included, so deleting the app is not a way out either.
-//
-//  The one way out is the emergency exit: once a calendar week, behind a
-//  five-minute hold. A week because a real emergency is rare and a lock that
-//  gives way every day is not a lock; five minutes because it is far longer
-//  than any urge lasts, and a real emergency can spare it.
+//  "Lock it": strict mode, plus no app can be deleted from the phone while the
+//  session runs, NoFeed included. Strict alone can be got round by deleting the
+//  app; a lock closes that. Ending the session stays possible, exactly as in
+//  strict: a full minute's hold, any time.
 //
 //  ## App deletion lives in its own store
 //
@@ -24,7 +20,7 @@
 //  "No app can be deleted" stuck on for good would be a real harm, so the lock
 //  is released by whichever of these comes first:
 //
-//    · the session ending in the app (finished, or the emergency exit);
+//    · the session ending in the app (finished, or ended early);
 //    · the app's next launch, once the end time has passed;
 //    · the monitor extension, at the end of a guard interval the app hands to
 //      the system when the lock starts. It runs at least fifteen minutes (the
@@ -48,12 +44,8 @@ extension DeviceActivityName {
 }
 
 enum LockedSession {
-    /// How long the emergency exit's hold is.
-    static let exitHoldSeconds = 300
-
     private static let profilesKey = "lockedSessionProfiles"
     private static let endsAtKey = "lockedSessionEndsAt"
-    private static let lastExitKey = "lockedSessionLastExit"
 
     // MARK: - The setting
 
@@ -114,32 +106,8 @@ enum LockedSession {
         return (now, max(end.addingTimeInterval(60), floor))
     }
 
-    // MARK: - The emergency exit
-
-    static var lastExit: Date? {
-        let raw = AppGroup.defaults.double(forKey: lastExitKey)
-        return raw > 0 ? Date(timeIntervalSinceReferenceDate: raw) : nil
-    }
-
-    /// Whether this calendar week's exit is still unused. The week follows the
-    /// phone's region, as Insights does.
-    static func exitAvailable(now: Date = Date(), calendar: Calendar = .current) -> Bool {
-        guard let lastExit, let week = calendar.dateInterval(of: .weekOfYear, for: now) else { return true }
-        return !week.contains(lastExit)
-    }
-
-    /// When the exit comes back: the start of next week.
-    static func nextExit(now: Date = Date(), calendar: Calendar = .current) -> Date {
-        calendar.dateInterval(of: .weekOfYear, for: now)?.end ?? now
-    }
-
-    static func recordExit(now: Date = Date()) {
-        AppGroup.defaults.set(now.timeIntervalSinceReferenceDate, forKey: lastExitKey)
-    }
-
-    /// Forget the setting for one profile and the exit record. Tests only.
+    /// Forget the running lock. Tests only.
     static func resetForTests() {
-        AppGroup.defaults.removeObject(forKey: lastExitKey)
         AppGroup.defaults.removeObject(forKey: endsAtKey)
     }
 }

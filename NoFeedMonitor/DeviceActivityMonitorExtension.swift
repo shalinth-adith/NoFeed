@@ -20,6 +20,12 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     override func intervalDidStart(for activity: DeviceActivityName) {
         super.intervalDidStart(for: activity)
 
+        // Any wake-up is a chance to release a lock whose time is up.
+        LockedSession.releaseIfExpired()
+        // The lock's guard interval enforces nothing on start; it exists only
+        // for its end. See `LockedSession`.
+        if activity == .sessionLock { return }
+
         // A daily limit's new day: yesterday's used-up allowance is lifted. The
         // enforcer would expire at midnight on its own; clearing it here just
         // makes that exact. Its counting activity is not an enforcer, so there
@@ -95,6 +101,16 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         // reconciles *after* the window ends, and this was the one thing that
         // would have.
         if activity == .unlockWindow { UnlockWindow.clear() }
+
+        // The guard interval ending means the lock it was started for is over:
+        // the app restarts it for every new lock, so it is always the latest.
+        // Released unconditionally rather than by the clock, for the same
+        // early-arrival reason as the unlock window above.
+        if activity == .sessionLock {
+            LockedSession.release()
+        } else {
+            LockedSession.releaseIfExpired()
+        }
 
         // Re-assert whatever is STILL active instead of clearing the whole store —
         // otherwise ending one window (or the one-off focus session) lifts a

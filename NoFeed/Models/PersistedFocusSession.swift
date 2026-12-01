@@ -36,6 +36,8 @@ struct PersistedFocusSession: Codable {
     /// "Pause, don't block" (see `MindfulPause`). Absent in snapshots written
     /// before it existed, which read as false: they never offered the wait.
     var isMindful: Bool = false
+    /// A locked session (see `LockedSession`). Absent before it existed.
+    var isLocked: Bool = false
 
     init(startedAt: Date,
          focusMinutes: Int,
@@ -49,7 +51,8 @@ struct PersistedFocusSession: Codable {
          allowData: Data? = nil,
          blockAll: Bool = true,
          allowedWebDomains: [String] = [],
-         isMindful: Bool = false) {
+         isMindful: Bool = false,
+         isLocked: Bool = false) {
         self.startedAt = startedAt
         self.focusMinutes = focusMinutes
         self.breakMinutes = breakMinutes
@@ -63,6 +66,7 @@ struct PersistedFocusSession: Codable {
         self.blockAll = blockAll
         self.allowedWebDomains = allowedWebDomains
         self.isMindful = isMindful
+        self.isLocked = isLocked
     }
 
     /// Decoded by hand rather than by the synthesised initialiser: a session
@@ -85,6 +89,7 @@ struct PersistedFocusSession: Codable {
         blockAll = try box.decodeIfPresent(Bool.self, forKey: .blockAll) ?? true
         allowedWebDomains = try box.decodeIfPresent([String].self, forKey: .allowedWebDomains) ?? []
         isMindful = try box.decodeIfPresent(Bool.self, forKey: .isMindful) ?? false
+        isLocked = try box.decodeIfPresent(Bool.self, forKey: .isLocked) ?? false
     }
 }
 

@@ -47,6 +47,8 @@ final class FocusSessionController {
     private var focusStartedAt = Date()
     private var isStrict = false
     private var isMindful = false
+    /// "Lock it": no early end, and apps cannot be deleted. Always strict too.
+    private var isLocked = false
     private var plannedFocusMinutes = 0
     private var breakMinutes = 0
     private var ticker: Task<Void, Never>?
@@ -98,6 +100,12 @@ final class FocusSessionController {
 
     var isActive: Bool { phase == .focus || phase == .breakTime }
     var strictLockActive: Bool { isStrict && phase == .focus }
+
+    /// A locked session is running: the only way out is the emergency exit.
+    var lockActive: Bool { isLocked && phase == .focus }
+
+    /// Whether this week's emergency exit is still unused.
+    var emergencyExitAvailable: Bool { LockedSession.exitAvailable() }
     var canTakeBreak: Bool { breakMinutes > 0 && (summary?.wasCompleted ?? false) }
 
     func currentStreak() -> Int { history.currentStreak() }
@@ -122,6 +130,7 @@ final class FocusSessionController {
                     breakMinutes: Int,
                     isStrict: Bool,
                     isMindful: Bool = false,
+                    isLocked: Bool = false,
                     blockAll: Bool,
                     allowedWebDomains: [String] = [],
                     block: FamilyActivitySelection,
@@ -130,9 +139,11 @@ final class FocusSessionController {
         self.accentHex = accentHex
         self.plannedFocusMinutes = focusMinutes
         self.breakMinutes = breakMinutes
-        self.isStrict = isStrict
+        // A lock is strict and then some: no pause, and no early end at all.
+        self.isLocked = isLocked
+        self.isStrict = isStrict || isLocked
         // Strict promises no way out; a pause is a way out. Strict wins.
-        self.isMindful = isMindful && !isStrict
+        self.isMindful = isMindful && !self.isStrict
         self.focusStartedAt = Date()
         self.currentBlock = block
         self.currentAllow = allow
@@ -157,8 +168,13 @@ final class FocusSessionController {
         schedule.startOneOff(activity: .focusSession, block: block, allow: allow,
                              blockAll: blockAll, allowedWebDomains: allowedWebDomains,
                              durationMinutes: focusMinutes,
-                             isStrict: isStrict,
-                             isMindful: isMindful)
+                             isStrict: self.isStrict,
+                             isMindful: self.isMindful)
+        if isLocked {
+            let end = focusStartedAt.addingTimeInterval(TimeInterval(focusMinutes * 60))
+            LockedSession.engage(until: end)
+            schedule.startLockGuard(until: end)
+        }
         notifications.scheduleFocusEnd(after: TimeInterval(focusMinutes * 60),
                                        profileName: profileName,
                                        startedAt: focusStartedAt)
@@ -170,7 +186,7 @@ final class FocusSessionController {
         // much quiet is left.
         ActiveSessionInfo.set(profileName: profileName,
                               endsAt: focusStartedAt.addingTimeInterval(TimeInterval(focusMinutes * 60)),
-                              isStrict: isStrict,
+                              isStrict: self.isStrict,
                               accentHex: accentHex)
         WidgetRefresh.sessionChanged(history: history)
 
@@ -195,7 +211,8 @@ final class FocusSessionController {
             allowData: SelectionCodec.encode(currentAllow),
             blockAll: currentBlockAll,
             allowedWebDomains: currentAllowedWebDomains,
-            isMindful: isMindful
+            isMindful: isMindful,
+            isLocked: isLocked
         ))
     }
 
@@ -208,8 +225,9 @@ final class FocusSessionController {
         accentHex = saved.accentHex
         plannedFocusMinutes = saved.focusMinutes
         breakMinutes = saved.breakMinutes
-        isStrict = saved.isStrict
-        isMindful = saved.isMindful && !saved.isStrict
+        isLocked = saved.isLocked
+        isStrict = saved.isStrict || saved.isLocked
+        isMindful = saved.isMindful && !isStrict
         focusStartedAt = saved.startedAt
         totalSeconds = saved.focusMinutes * 60
         currentBlock = SelectionCodec.decode(saved.blockData)
@@ -253,6 +271,14 @@ final class FocusSessionController {
             // Applying shields that are already applied is a no-op, so this
             // costs nothing when the usual case holds.
             reassertEnforcement(forRemaining: remainingSeconds)
+            // The lock too: re-applying a deny that is already on is free, and
+            // one lost while the app was away would leave the session open to
+            // the one way out it promised to close.
+            if isLocked {
+                let end = phaseStart.addingTimeInterval(TimeInterval(totalSeconds))
+                LockedSession.engage(until: end)
+                schedule.startLockGuard(until: end)
+            }
             liveActivity.start(profileName: profileName, accentHex: accentHex,
                                startsAt: phaseStart,
                                endsAt: phaseStart.addingTimeInterval(TimeInterval(totalSeconds)),
@@ -356,13 +382,27 @@ final class FocusSessionController {
     }
 
     /// User ends the focus session before the timer completes.
+    ///
+    /// Refused while locked: the emergency exit is the only way out of a
+    /// locked focus phase. A break after it ends as usual.
     func endEarly() {
+        if phase == .focus, isLocked { return }
         ticker?.cancel()
         switch phase {
         case .focus: finishFocus(completed: false)
         case .breakTime: finishBreak()
         default: break
         }
+    }
+
+    /// The once-a-week way out of a locked session, after its five-minute hold.
+    /// Recorded as ended early, like any other early end.
+    func emergencyExit() {
+        guard phase == .focus, isLocked, LockedSession.exitAvailable() else { return }
+        print("[NoFeed] emergencyExit: using this week's exit")
+        LockedSession.recordExit()
+        ticker?.cancel()
+        finishFocus(completed: false)
     }
 
     /// From the summary screen: start the profile's break, or finish.
@@ -534,6 +574,7 @@ final class FocusSessionController {
                    breakMinutes: breakMinutes,
                    isStrict: isStrict,
                    isMindful: isMindful,
+                   isLocked: isLocked,
                    blockAll: currentBlockAll,
                    allowedWebDomains: currentAllowedWebDomains,
                    block: currentBlock,
@@ -570,6 +611,12 @@ final class FocusSessionController {
     }
 
     private func clearEnforcement() {
+        // `isLocked` itself stays: it describes the session just ended, and
+        // "Again" repeats it as it was. Releasing twice is harmless.
+        if isLocked {
+            LockedSession.release()
+            schedule.stopLockGuard()
+        }
         // Remove THIS session's one-off entry first, then reconcile — so if a
         // recurring schedule window is still open, its shields stay applied
         // instead of being cleared along with the session.

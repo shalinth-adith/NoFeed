@@ -123,6 +123,7 @@ enum DebugSeed {
         else { return }
         FocusSessionStore.clear()
         ActiveSessionInfo.clear()
+        LockedSession.release()
     }
 
     /// Every recorded session gone, so Insights shows its first-run state.

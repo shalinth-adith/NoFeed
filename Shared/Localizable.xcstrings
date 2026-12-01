@@ -140,6 +140,40 @@
         }
       }
     },
+    " · locked" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · gesperrt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · bloqueado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · verrouillé"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "・ロック"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · bloqueado"
+          }
+        }
+      }
+    },
     " · pauses" : {
       "localizations" : {
         "de" : {
@@ -8708,6 +8742,40 @@
         }
       }
     },
+    "Emergency exit — hold for five minutes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notausgang – fünf Minuten gedrückt halten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salida de emergencia: mantén pulsado cinco minutos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sortie de secours : maintenez cinq minutes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "緊急解除：5分間長押し"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saída de emergência: segure por cinco minutos"
+          }
+        }
+      }
+    },
     "End at %@" : {
       "localizations" : {
         "de" : {
@@ -11535,6 +11603,108 @@
         }
       }
     },
+    "Lock it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sperren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloquearla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verrouiller"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ロックする"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloquear"
+          }
+        }
+      }
+    },
+    "Lock this session?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Sitzung sperren?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Bloquear esta sesión?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verrouiller cette session ?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このセッションをロックしますか？"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloquear esta sessão?"
+          }
+        }
+      }
+    },
+    "Locked. Stay with it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesperrt. Bleib dran."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloqueada. Sigue así."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verrouillée. Tenez bon."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ロック中。このまま続けましょう。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloqueada. Continue firme."
+          }
+        }
+      }
+    },
     "MINUTES" : {
       "localizations" : {
         "de" : {
@@ -12212,6 +12382,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sem pausa — a sessão simplesmente termina."
+          }
+        }
+      }
+    },
+    "No early end, and apps can’t be deleted. One emergency exit a week" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein vorzeitiges Ende, und Apps lassen sich nicht löschen. Ein Notausgang pro Woche"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin final anticipado y sin poder eliminar apps. Una salida de emergencia por semana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de fin anticipée, et aucune app ne peut être supprimée. Une sortie de secours par semaine"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "途中で終了できず、アプリも削除できません。緊急解除は週に1回"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem fim antecipado, e nenhum app pode ser apagado. Uma saída de emergência por semana"
           }
         }
       }
@@ -17724,6 +17928,40 @@
         }
       }
     },
+    "This week’s emergency exit is used; the next one comes on %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Notausgang dieser Woche ist verbraucht; der nächste kommt am %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya usaste la salida de emergencia de esta semana; la próxima llega el %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sortie de secours de la semaine est utilisée ; la prochaine arrive %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今週の緊急解除は使用済みです。次は%@に使えます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A saída de emergência desta semana já foi usada; a próxima chega na %@."
+          }
+        }
+      }
+    },
     "Thu" : {
       "localizations" : {
         "de" : {
@@ -18542,6 +18780,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Imparável"
+          }
+        }
+      }
+    },
+    "Until %@ it can’t be ended early, and no app can be deleted. One emergency exit a week, behind a five-minute hold." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis %@ lässt sie sich nicht vorzeitig beenden, und keine App kann gelöscht werden. Ein Notausgang pro Woche, nach fünf Minuten Gedrückthalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta las %@ no se podrá terminar antes ni eliminar ninguna app. Una salida de emergencia por semana, tras mantener pulsado cinco minutos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jusqu’à %@, impossible de l’arrêter avant la fin ou de supprimer une app. Une sortie de secours par semaine, après cinq minutes d’appui."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@まで途中で終了できず、アプリも削除できません。緊急解除は週に1回、5分間の長押しで使えます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Até %@ não dá para encerrar antes nem apagar nenhum app. Uma saída de emergência por semana, depois de segurar por cinco minutos."
           }
         }
       }

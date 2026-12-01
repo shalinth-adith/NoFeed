@@ -454,7 +454,11 @@ final class NoFeedQuietSuite: XCTestCase {
     /// the shield extension's own process over a blocked app, which cannot
     /// happen here. It needs a device.
     func testSessionAndEndedEarlyScreens() throws {
-        let app = try launchToHome(arguments: ["NoFeedUITestBypassScreenTime"])
+        // A clean slate: a session left by an earlier run would be restored
+        // over Home, and a locked one has no hold-to-end at all.
+        let app = try launchToHome(arguments: ["NoFeedUITestBypassScreenTime",
+                                               "NoFeedUITestResetSession",
+                                               "NoFeedUITestResetProfiles"])
 
         let begin = app.buttons.matching(
             NSPredicate(format: "label CONTAINS[c] 'Begin focus'")).firstMatch

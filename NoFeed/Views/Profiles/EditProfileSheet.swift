@@ -86,6 +86,7 @@ struct EditProfileSheet: View {
             breakMinutes: Int(profile.breakMinutes),
             isStrict: profile.isStrict,
             isMindful: MindfulPause.isOn(forProfile: profile.name),
+            isLocked: LockedSession.isOn(forProfile: profile.name),
             blockAllApps: profile.blockAllApps,
             allowedWebDomains: profile.allowedWebDomains ?? "",
             block: SelectionCodec.decode(profile.blockSelectionData),
@@ -406,6 +407,7 @@ struct EditProfileSheet: View {
                            subtitle: "Ending early takes a full minute\u{2019}s hold",
                            isOn: $draft.isStrict,
                            tone: tone)
+            LockedSessionRow(isLocked: $draft.isLocked, isStrict: draft.isStrict, tone: tone)
             MindfulPauseRow(isMindful: $draft.isMindful, isStrict: $draft.isStrict, tone: tone)
             QuietHairline(color: ZTheme.Palette.glassFill)
         }

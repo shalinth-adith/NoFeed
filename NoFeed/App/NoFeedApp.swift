@@ -98,6 +98,12 @@ struct NoFeedApp: App {
             case .active:
                 authorization.refresh()
                 session.restoreIfNeeded()
+                // "No app can be deleted" must never outlive its session. With
+                // the session restored (or finished) above, a lock that no
+                // running session owns is a leftover, whatever its end time.
+                if !session.lockActive, LockedSession.endsAt != nil {
+                    LockedSession.release()
+                }
                 // After restore, so a session that just finished has its row.
                 session.applyPendingReflection()
                 session.applyPendingControlRequest()
@@ -170,6 +176,7 @@ struct NoFeedApp: App {
             breakMinutes: Int(profile.breakMinutes),
             isStrict: profile.isStrict,
             isMindful: MindfulPause.isOn(forProfile: profile.name),
+            isLocked: LockedSession.isOn(forProfile: profile.name),
             blockAll: profile.blockAllApps,
             allowedWebDomains: WebDomainList.parse(profile.allowedWebDomains ?? ""),
             block: profiles.block(for: profile),

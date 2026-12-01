@@ -15,6 +15,9 @@ DeviceActivity). No account, no server: everything stays on the device.
   or a chosen set of apps, keeps an allowlist, and sets its own length. **Strict
   mode** removes pause and makes ending early a 60-second hold. **Pause, don't
   block** turns the block screen into a ten-second wait before a timed pass.
+  **Lock it** goes past strict: no early end, no app can be deleted until the
+  session is over, and one emergency exit a week behind a five-minute hold
+  (`LockedSession`).
 - **Schedules.** Recurring focus windows that block on their own, with clash
   detection.
 - **The block screen.** A custom shield ("Instagram is behind this door") with an

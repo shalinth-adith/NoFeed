@@ -26,6 +26,9 @@ struct HomeView: View {
     /// at the first session start, not on first landing (review 2.3, H4):
     /// the end-of-session alert is the first real reason to want one.
     @State private var showNotificationRationale = false
+    /// Asked before every locked session: it is the one start that cannot be
+    /// taken back, and it stops apps being deleted.
+    @State private var showLockConfirmation = false
     @AppStorage("didExplainNotifications", store: AppGroup.defaults) private var didExplainNotifications = false
     /// Width of the profile switcher's scroll viewport, so the row inside can be
     /// told how much space it has to spread into. See `profilePicker`.
@@ -80,11 +83,17 @@ struct HomeView: View {
                     didExplainNotifications = true
                     Task {
                         await NotificationService.shared.requestAuthorization()
-                        beginSession()
+                        confirmThenBegin()
                     }
                 }
             } message: {
                 Text("One when a session ends, and one before a scheduled session starts. Nothing else.")
+            }
+            .alert("Lock this session?", isPresented: $showLockConfirmation) {
+                Button("Lock it") { beginSession() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(lockMessage)
             }
         }
     }
@@ -354,7 +363,25 @@ struct HomeView: View {
             showNotificationRationale = true
             return
         }
-        beginSession()
+        confirmThenBegin()
+    }
+
+    private var activeProfileIsLocked: Bool {
+        LockedSession.isOn(forProfile: activeProfile?.name)
+    }
+
+    private func confirmThenBegin() {
+        if activeProfileIsLocked {
+            showLockConfirmation = true
+        } else {
+            beginSession()
+        }
+    }
+
+    private var lockMessage: String {
+        let end = Date().addingTimeInterval(TimeInterval(selectedMinutes * 60))
+        let time = end.formatted(date: .omitted, time: .shortened)
+        return String(localized: "Until \(time) it can\u{2019}t be ended early, and no app can be deleted. One emergency exit a week, behind a five-minute hold.")
     }
 
     private func beginSession() {
@@ -366,6 +393,7 @@ struct HomeView: View {
             breakMinutes: Int(profile.breakMinutes),
             isStrict: profile.isStrict,
             isMindful: MindfulPause.isOn(forProfile: profile.name),
+            isLocked: LockedSession.isOn(forProfile: profile.name),
             blockAll: profile.blockAllApps,
             allowedWebDomains: WebDomainList.parse(profile.allowedWebDomains ?? ""),
             block: profiles.block(for: profile),

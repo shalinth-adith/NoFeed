@@ -109,6 +109,29 @@ final class ScheduleCenter {
         }
     }
 
+    /// Hand a locked session's end to the system, so the lock is released even
+    /// if the app is killed. Registers no enforcer: the interval's only job is
+    /// its end, where the monitor releases the lock. See `LockedSession`.
+    func startLockGuard(until end: Date) {
+        let window = LockedSession.guardInterval(until: end)
+        let calendar = Calendar.current
+        let schedule = DeviceActivitySchedule(
+            intervalStart: calendar.dateComponents([.hour, .minute, .second], from: window.start),
+            intervalEnd: calendar.dateComponents([.hour, .minute, .second], from: window.end),
+            repeats: false
+        )
+        center.stopMonitoring([.sessionLock])
+        do {
+            try center.startMonitoring(.sessionLock, during: schedule)
+        } catch {
+            print("[NoFeed] startMonitoring (lock guard) failed: \(error)")
+        }
+    }
+
+    func stopLockGuard() {
+        center.stopMonitoring([.sessionLock])
+    }
+
     func stop(_ activity: DeviceActivityName) {
         center.stopMonitoring([activity])
         ActivityShieldStore.remove(for: activity.rawValue)

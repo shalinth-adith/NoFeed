@@ -417,7 +417,9 @@ private struct ProfileRow: View {
     private var summary: String {
         let focus = String(localized: "\(profile.focusMinutes) min focus")
         let brk = profile.breakMinutes > 0 ? String(localized: " · \(profile.breakMinutes) min break") : ""
-        let strict = profile.isStrict ? String(localized: " · strict") : ""
+        let strict = !profile.isStrict ? ""
+            : LockedSession.isOn(forProfile: profile.name) ? String(localized: " · locked")
+            : String(localized: " · strict")
         let pauses = !profile.isStrict && MindfulPause.isOn(forProfile: profile.name)
             ? String(localized: " · pauses") : ""
         // A profile saved "without blocking" was indistinguishable from the

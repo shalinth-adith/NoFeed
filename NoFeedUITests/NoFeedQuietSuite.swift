@@ -182,12 +182,33 @@ final class NoFeedQuietSuite: XCTestCase {
         add(attachment)
     }
 
+    ///
+    /// Confirms the tab actually became selected, and taps again if not. A
+    /// single tap was occasionally swallowed when the suite ran long and the
+    /// Simulator was slow (the previous screen still animating out), and the
+    /// test then failed several steps later on a row "missing" from a tab
+    /// that had never opened.
     private func openTab(_ app: XCUIApplication, _ name: String,
                          file: StaticString = #filePath, line: UInt = #line) {
         let tab = app.tabBars.buttons[name]
         XCTAssertTrue(tab.waitForExistence(timeout: 6),
                       "\(name) tab missing", file: file, line: line)
-        tab.tap()
+        for _ in 0..<4 {
+            waitUntilHittable(tab, timeout: 3)
+            robustTap(app, tab)
+            if waitUntilSelected(tab, timeout: 2) { return }
+        }
+        XCTAssertTrue(tab.isSelected, "\(name) tab never opened", file: file, line: line)
+    }
+
+    /// Polls until the element reports selected, or the timeout expires.
+    private func waitUntilSelected(_ element: XCUIElement, timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if element.exists && element.isSelected { return true }
+            usleep(150_000)
+        }
+        return false
     }
 
     // MARK: - TC-1.x Entry
@@ -287,17 +308,27 @@ final class NoFeedQuietSuite: XCTestCase {
 
     /// TC-4.2 — create a profile from Settings → Focus profiles → +.
     func testCreateProfile() throws {
-        let app = try launchToHome()
+        // The four shipped profiles, whatever earlier tests or runs left: a
+        // leftover "UITestWork" blocks Save (duplicate name), and extra
+        // profiles push "New profile" off-screen.
+        let app = try launchToHome(arguments: ["NoFeedUITestResetProfiles"])
         openTab(app, "Settings")
 
         let profilesRow = app.buttons.containing(
             NSPredicate(format: "label CONTAINS 'Focus profiles'")).firstMatch
         XCTAssertTrue(profilesRow.waitForExistence(timeout: 15), "'Focus profiles' row missing")
-        robustTap(app, profilesRow)
+        waitUntilHittable(profilesRow, timeout: 5)
 
         // "New Profile" is the last row of the List. SwiftUI does not realize
         // off-screen rows, so with enough profiles it is absent until scrolled to.
         let newProfile = app.buttons["new-profile"]
+        // Open the sheet, and make sure it opened: a tap landing mid-animation
+        // was the other way this test lost its place.
+        let profilesTitle = app.staticTexts["Profiles"]
+        for _ in 0..<3 where !profilesTitle.exists && !newProfile.exists {
+            robustTap(app, profilesRow)
+            _ = profilesTitle.waitForExistence(timeout: 4)
+        }
         // A leftover from an aborted earlier run blocks Save — the editor
         // refuses a duplicate name — so clear it before starting.
         deleteProfile(app, named: "UITestWork")
@@ -329,17 +360,34 @@ final class NoFeedQuietSuite: XCTestCase {
         save.tap()
 
         // Simulator has no Screen Time access, so a profile that blocks
-        // everything hits the permission gate (spec screen 12) on the way out.
+        // everything hits the permission gate (spec screen 12) on the way out,
+        // then the confirmation (spec screen 13). Wait for whichever comes,
+        // for as long as a slow Simulator needs, rather than giving the gate
+        // a fixed four seconds: when it came later than that, it was never
+        // answered and the editor never left. One more Save if the first tap
+        // was swallowed and nothing came at all.
         let saveWithout = app.buttons.matching(
             NSPredicate(format: "label CONTAINS[c] 'without blocking'")).firstMatch
-        if saveWithout.waitForExistence(timeout: 4) { robustTap(app, saveWithout) }
+        let confirmation = app.staticTexts["UITestWork is ready"]
+        var retriedSave = false
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline, !confirmation.exists {
+            if saveWithout.exists {
+                robustTap(app, saveWithout)
+            } else if !retriedSave, nameField.exists, save.isHittable,
+                      Date() > deadline.addingTimeInterval(-14) {
+                retriedSave = true
+                save.tap()
+            }
+            usleep(300_000)
+        }
 
-        // Saving swaps the editor for the confirmation (spec screen 13) rather
-        // than dropping straight back to the list.
+        // Saving swaps the editor for the confirmation rather than dropping
+        // straight back to the list.
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 2),
+                      "Saved confirmation did not appear after Save")
         XCTAssertTrue(nameField.waitForNonExistence(timeout: 5),
                       "Editor did not leave after Save")
-        XCTAssertTrue(app.staticTexts["UITestWork is ready"].waitForExistence(timeout: 5),
-                      "Saved confirmation did not appear after Save")
         snap(app, "TC-4.2-profile-saved-confirmation")
 
         // Leave via the secondary action, which closes the sheet here.

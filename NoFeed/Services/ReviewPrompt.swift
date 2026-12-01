@@ -13,7 +13,14 @@
 //      proves the app did its job more than once;
 //    · after that, at most once per new app version, and only once at least
 //      ten more sessions and ninety days have passed since the last ask;
-//    · three asks in the life of the install, then never again.
+//    · three asks in the life of the install, then never again;
+//    · never again once the person has opened the review page themselves from
+//      "Rate NoFeed" in Settings.
+//
+//  Every gap after an ask is ninety days at the least, so "Not Now" is always
+//  respected for far longer than a day or two. iOS does not tell the app
+//  whether the sheet was rated or dismissed, so opening the review page is the
+//  one sure sign of "I have rated", and it stops the asking for good.
 //
 //  Every ask is Apple's own sheet (`requestReview`), which always has "Not
 //  Now", and iOS applies its own cap on top (three a year, none in TestFlight).
@@ -49,6 +56,7 @@ enum ReviewPrompt {
     private static let lastCountKey = "reviewPromptLastRequestSessions"
     private static let lastDateKey = "reviewPromptLastRequestDate"
     private static let lastVersionKey = "reviewPromptLastRequestVersion"
+    private static let openedReviewKey = "reviewPromptOpenedReviewPage"
 
     static var currentVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
@@ -62,6 +70,7 @@ enum ReviewPrompt {
         let count = defaults.integer(forKey: countKey) + 1
         defaults.set(count, forKey: countKey)
 
+        guard !defaults.bool(forKey: openedReviewKey) else { return false }
         let times = timesRequested(defaults: defaults)
         guard times < maximumRequests else { return false }
 
@@ -91,6 +100,12 @@ enum ReviewPrompt {
         return true
     }
 
+    /// The person opened the App Store review page from Settings. They have
+    /// rated, or chosen not to; either way, the app stops asking.
+    static func recordOpenedReviewPage(defaults: UserDefaults = AppGroup.defaults) {
+        defaults.set(true, forKey: openedReviewKey)
+    }
+
     static func timesRequested(defaults: UserDefaults = AppGroup.defaults) -> Int {
         max(defaults.integer(forKey: timesKey), defaults.bool(forKey: requestedKey) ? 1 : 0)
     }
@@ -102,7 +117,7 @@ enum ReviewPrompt {
 
     /// Forget everything. Only used by tests.
     static func reset(defaults: UserDefaults = AppGroup.defaults) {
-        for key in [countKey, requestedKey, timesKey, lastCountKey, lastDateKey, lastVersionKey] {
+        for key in [countKey, requestedKey, timesKey, lastCountKey, lastDateKey, lastVersionKey, openedReviewKey] {
             defaults.removeObject(forKey: key)
         }
     }

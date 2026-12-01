@@ -79,6 +79,24 @@ struct ReviewPromptTests {
         #expect(sessions(1, version: "2.4", at: start, d) == 1)
     }
 
+    /// Opening the review page from Settings means they have rated: no more
+    /// asks, in this version or any later one.
+    @Test func openingTheReviewPageStopsTheAsking() {
+        let d = freshDefaults()
+        sessions(2, version: "2.3", at: start, d)
+        ReviewPrompt.recordOpenedReviewPage(defaults: d)
+        #expect(sessions(1, version: "2.3", at: start, d) == 0)
+        #expect(sessions(100, version: "9", at: days(1000), d) == 0)
+    }
+
+    /// "Not Now" is never followed by another ask within a day or two.
+    @Test func noSecondAskWithinNinetyDays() {
+        let d = freshDefaults()
+        sessions(3, version: "2.3", at: start, d)
+        #expect(sessions(30, version: "2.4", at: days(2), d) == 0)
+        #expect(sessions(30, version: "2.4", at: days(89), d) == 0)
+    }
+
     @Test func resetForgetsEverything() {
         let d = freshDefaults()
         sessions(3, version: "2.3", at: start, d)

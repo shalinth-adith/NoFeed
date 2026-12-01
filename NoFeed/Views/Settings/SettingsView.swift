@@ -367,8 +367,12 @@ struct SettingsView: View {
             }
             // Always here, never pushed: the timed ask after a session is
             // Apple's sheet and iOS may decline to show it, so anyone who wants
-            // to rate has a door that always opens. See `ReviewPrompt`.
-            Link(destination: ReviewPrompt.writeReviewURL) {
+            // to rate has a door that always opens. Using it also stops the
+            // timed ask for good: this person has rated. See `ReviewPrompt`.
+            Button {
+                ReviewPrompt.recordOpenedReviewPage()
+                openURL(ReviewPrompt.writeReviewURL)
+            } label: {
                 settingsLinkLabel("Rate NoFeed")
             }
             .accessibilityIdentifier("settings-rate")

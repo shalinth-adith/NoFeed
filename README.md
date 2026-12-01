@@ -37,6 +37,9 @@ DeviceActivity). No account, no server: everything stays on the device.
 - **iCloud sync.** Opt-in in Settings: sessions, profiles and schedules mirror
   to the user's private CloudKit database. App choices (Screen Time tokens)
   stay on each device in `DeviceSelections` and never sync (`CloudSync`).
+- **Apple Watch.** Start a profile, see the countdown, hold to end (a minute
+  when strict). The iPhone does the blocking; the Watch talks to it over
+  WatchConnectivity (`NoFeedWatch/`, `WatchLink`).
 - **Insights.** The calendar week, sessions, how often a blocked app was reached
   for, daily goals, a weekly recap with a shareable card, and "What works for you"
   rules once ten sessions have a reflection (Focused / Distracted / Interrupted).

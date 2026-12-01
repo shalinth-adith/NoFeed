@@ -104,6 +104,13 @@ and schedules to the user's private CloudKit database. It takes effect the
 next time the app opens. The apps a profile blocks (Screen Time tokens) are
 never synced, since they only work on the device that chose them.
 
+### Apple Watch
+
+NoFeed's Watch app lists the profiles and starts one on the iPhone, shows the
+running session's countdown, and ends it with a hold (a minute for strict
+profiles). It needs the iPhone: Screen Time blocking happens only there. Open
+NoFeed on the iPhone once so the Watch receives the profiles.
+
 ### The four tabs
 
 **Focus** · **Insights** · **Schedule** · **Settings**

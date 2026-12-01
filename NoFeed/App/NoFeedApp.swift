@@ -34,6 +34,9 @@ struct NoFeedApp: App {
             PlaceTriggers.shared.start()
             // A friend's SharePlay invitation can arrive at any time.
             FocusTogether.shared.startListening()
+            // The Watch can ask to start or end a session while NoFeed is in
+            // the background; the link has to be up to hear it.
+            WatchLink.shared.activate()
         }
         #if DEBUG
         // Before anything reads it — `FocusSessionController.restoreIfNeeded`
@@ -163,7 +166,16 @@ struct NoFeedApp: App {
                 FocusTogether.shared.startLocalSession = { minutes in
                     startTogetherSession(minutes: minutes)
                 }
+                WatchLink.shared.currentState = { watchState() }
+                WatchLink.shared.perform = { command in performWatchCommand(command) }
+                WatchLink.shared.push()
             }
+            // Keep the Watch's copy current. Pushes only when something the
+            // Watch shows has changed.
+            .onChange(of: session.phase) { _, _ in WatchLink.shared.push() }
+            .onChange(of: session.isPaused) { _, _ in WatchLink.shared.push() }
+            .onChange(of: profiles.profiles.map(\.objectID)) { _, _ in WatchLink.shared.push() }
+            .onChange(of: profiles.activeProfileID) { _, _ in WatchLink.shared.push() }
             // The widget's "Start Work" tap. A widget cannot run an intent that
             // opens the app, so it sends a URL instead; this turns it into the
             // same request the intents make and starts straight away — the
@@ -202,6 +214,48 @@ struct NoFeedApp: App {
             block: profiles.block(for: profile),
             allow: profiles.allow(for: profile)
         )
+    }
+
+    // MARK: - Apple Watch
+
+    /// The session as the Watch draws it.
+    private func watchState() -> WatchState {
+        let phase: WatchState.Phase
+        switch session.phase {
+        case .focus: phase = session.isPaused ? .held : .focus
+        case .breakTime: phase = .breakTime
+        default: phase = .idle
+        }
+        let active = phase != .idle
+        return WatchState(
+            phase: phase,
+            profileName: active ? session.profileName : nil,
+            accentHex: active ? session.accentHex : nil,
+            endsAt: session.phaseEndsAt,
+            remainingSeconds: phase == .held ? session.remainingSeconds : nil,
+            isStrict: session.strictLockActive,
+            profiles: profiles.profiles.compactMap { profile in
+                guard let id = profile.id else { return nil }
+                return WatchProfile(id: id, name: profile.name ?? "Focus",
+                                    accentHex: profile.accentHex ?? "7C93E8",
+                                    minutes: Int(profile.focusMinutes))
+            },
+            activeProfileID: profiles.activeProfileID,
+            canBlock: authorization.isAuthorized)
+    }
+
+    /// "Start" and "End early" from the Watch, run exactly as the iPhone's own
+    /// buttons would: the same start path as Siri and the widget, and the same
+    /// end as the hold (the Watch did the hold).
+    private func performWatchCommand(_ command: WatchCommand) {
+        switch command {
+        case .start(let profileID):
+            guard session.phase == .idle else { return }
+            FocusLaunchRequest.request(profileID: profileID)
+            startPendingFocusIfNeeded()
+        case .endEarly:
+            session.endEarly()
+        }
     }
 
     /// Start a session that ends when a friend's does: from SharePlay or an

@@ -113,6 +113,12 @@ final class FocusSessionController {
 
     /// The planned length of the focus phase.
     var focusMinutes: Int { plannedFocusMinutes }
+
+    /// When the running phase (focus or break) ends. Nil while held or idle.
+    var phaseEndsAt: Date? {
+        guard (phase == .focus || phase == .breakTime), !isPaused else { return nil }
+        return phaseStart.addingTimeInterval(TimeInterval(totalSeconds))
+    }
     var canTakeBreak: Bool { breakMinutes > 0 && (summary?.wasCompleted ?? false) }
 
     func currentStreak() -> Int { history.currentStreak() }

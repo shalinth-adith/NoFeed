@@ -35,7 +35,7 @@ the next starts. ✅ marks a phase that is built and waiting for, or past, that 
 | 7 ✅ | Location triggers | 2 | Arriving at a saved place starts a profile. `CLMonitor`, "Always" location, opt-in. Blocks while you are there (a `ProfileEnforcer`, 12 h cap); places are saved where the phone is. Device test: `docs/TEST_PHASE_7.md`. |
 | 8 ✅ | Focus with a friend | 1 | SharePlay over Messages or FaceTime: both see whether the other held. An invite link works without SharePlay. Only an end time and one of four states are exchanged. Device test (two phones): `docs/TEST_PHASE_8.md`. |
 | 9 ✅ | iCloud sync | 3 | Opt-in `NSPersistentCloudKitContainer` mirroring. App choices stay per device (Screen Time tokens are device-specific). Applies at next launch; default profiles merge by name. Device test (two devices): `docs/TEST_PHASE_9.md`. |
-| 10 | Apple Watch | 3 | A watchOS app: start, see the countdown, hold to end, via WatchConnectivity. |
+| 10 ✅ | Apple Watch | 3 | A watchOS app: start, see the countdown, hold to end, via WatchConnectivity. The iPhone does the work; the message format lives once in `Shared/WatchPayload.swift`. Device test: `docs/TEST_PHASE_10.md`. |
 
 ## Needs you (cannot be done from here)
 

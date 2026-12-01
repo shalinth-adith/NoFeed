@@ -43,6 +43,30 @@ fileGroups:
   - project.yml
 
 targets:
+  # ───────────────────────────── Apple Watch ─────────────────────────────
+  # Start a profile, see the countdown, hold to end. The iPhone does the
+  # work (Screen Time exists only there); the two talk over WatchConnectivity
+  # in a format defined once, in Shared/WatchPayload.swift.
+  NoFeedWatch:
+    type: application
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - path: NoFeedWatch
+      - path: Shared/WatchPayload.swift
+      - path: Shared/Localizable.xcstrings
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: me.adithyan.shalinth.Zenly.watchkitapp
+        TARGETED_DEVICE_FAMILY: "4"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: NoFeed
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: me.adithyan.shalinth.Zenly
+        # Needs the iPhone: everything it shows and does happens there.
+        INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_EMIT_LOC_STRINGS: YES
+
   # ───────────────────────────── Main app ─────────────────────────────
   NoFeed:
     type: application
@@ -55,6 +79,9 @@ targets:
       - target: NoFeedShield
       - target: NoFeedShieldAction
       - target: NoFeedWidget
+      # Apple Watch companion (phase 10). XcodeGen embeds a watchOS app
+      # dependency in the iPhone app's Watch folder.
+      - target: NoFeedWatch
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: me.adithyan.shalinth.Zenly

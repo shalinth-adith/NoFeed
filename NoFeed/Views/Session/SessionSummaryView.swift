@@ -18,6 +18,7 @@ import StoreKit
 struct SessionSummaryView: View {
     @Environment(FocusSessionController.self) private var session
     @Environment(AchievementService.self) private var achievements
+    @Environment(ChallengeService.self) private var challenges
     @Environment(AnalyticsService.self) private var analytics
     @Environment(\.requestReview) private var requestReview
 
@@ -53,6 +54,9 @@ struct SessionSummaryView: View {
             // app was opened. Show it rather than asking twice.
             reflection = session.lastSessionReflection
             newBadges = achievements.evaluate()
+            // This session may be the one that finishes the week's challenge;
+            // refreshing here is what sends its notification.
+            challenges.refresh()
             if let image = SessionShareCardRenderer.image(for: summary) {
                 shareCard = SharedSessionCard(image: image,
                                               minutes: summary.completedMinutes)

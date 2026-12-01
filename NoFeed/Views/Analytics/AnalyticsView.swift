@@ -17,6 +17,7 @@ import SwiftUI
 struct AnalyticsView: View {
     @Environment(AnalyticsService.self) private var analytics
     @Environment(ProfileStore.self) private var profiles
+    @Environment(ChallengeService.self) private var challenges
 
     @AppStorage("dailyGoalMinutes", store: AppGroup.defaults) private var dailyGoalMinutes = 120
     @AppStorage("dailySessionsGoal", store: AppGroup.defaults) private var dailySessionsGoal = 3
@@ -28,6 +29,8 @@ struct AnalyticsView: View {
     @State private var streak = 0
     @State private var hadPreviousWeek = true
     @State private var showingRecap = false
+    /// Rendered when Insights appears, and only once the challenge is done.
+    @State private var challengeCard: SharedChallengeCard?
     /// Completed sessions nobody has said anything about yet; the card asks
     /// about the first and moves on as each is answered.
     @State private var unreflected: [FocusSession] = []
@@ -67,6 +70,11 @@ struct AnalyticsView: View {
                             historyLink
                             hairline()
                             recapLink
+
+                            sectionLabel("This week\u{2019}s challenge")
+                                .padding(.top, 34)
+                                .padding(.bottom, 14)
+                            challengeBlock
 
                             if !rules.isEmpty {
                                 sectionLabel("What works for you")
@@ -113,7 +121,65 @@ struct AnalyticsView: View {
         pendingReflection = .none
         rules = analytics.insightRules()
         score = analytics.focusScore(dailyGoalMinutes: dailyGoalMinutes)
+        challenges.refresh()
+        challengeCard = challenges.isComplete
+            ? ChallengeShareCardRenderer.image(for: challenges.challenge,
+                                               accentHex: profiles.activeProfile?.accentHex,
+                                               doneCount: challenges.completed.count)
+                .map(SharedChallengeCard.init)
+            : nil
         analytics.updateSnapshot()
+    }
+
+    // MARK: - This week's challenge
+
+    /// The challenge, how far along it is, and once it is done, its card.
+    private var challengeBlock: some View {
+        let challenge = challenges.challenge
+        let done = challenges.isComplete
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(verbatim: challenge.title)
+                    .font(ZTheme.Font.body(15))
+                    .foregroundStyle(ZTheme.Palette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Text(verbatim: done ? String(localized: "Done") : challenge.progressText(challenges.progress))
+                    .font(ZTheme.Font.numeral(14))
+                    .foregroundStyle(ZTheme.Palette.text(0.55))
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(ZTheme.Palette.glassFill)
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(tone)
+                        .frame(width: challenges.fraction * geo.size.width)
+                }
+            }
+            .frame(height: 3)
+
+            if done, let card = challengeCard {
+                ShareLink(item: card,
+                          preview: SharePreview(challenge.doneLine, image: Image(uiImage: card.image))) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "square.and.arrow.up")
+                        Text("Share")
+                    }
+                    .font(ZTheme.Font.body(14, weight: .medium))
+                    .foregroundStyle(tone)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("insights-challenge-share")
+            } else {
+                Text("A new one each week, sized from your last few weeks.")
+                    .font(ZTheme.Font.body(13))
+                    .foregroundStyle(ZTheme.Palette.text(0.55))
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("insights-challenge")
     }
 
     // MARK: - What works for you

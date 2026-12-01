@@ -125,14 +125,6 @@ struct NoFeedTests {
         #expect(secondPass.isEmpty) // nothing new the second time
     }
 
-    // MARK: - Daily challenge
-
-    @Test func challengeTitlesReadable() {
-        #expect(DailyChallenge(dateKey: "d", kind: .minutes, target: 60).title == "Focus for 60 minutes today")
-        #expect(DailyChallenge(dateKey: "d", kind: .sessions, target: 3).title == "Complete 3 focus sessions")
-        #expect(DailyChallenge(dateKey: "d", kind: .longSession, target: 25).title == "Complete a 25-minute session")
-    }
-
     // MARK: - Selection codec
 
     @Test func selectionCodecRoundTripsEmpty() {

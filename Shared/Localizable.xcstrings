@@ -1324,6 +1324,40 @@
         }
       }
     },
+    "%@ of focus in one week" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Fokus in einer Woche"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ de concentración en una semana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ de concentration en une semaine"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1週間で%@の集中"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ de foco em uma semana"
+          }
+        }
+      }
+    },
     "%@ of focus this week" : {
       "localizations" : {
         "de" : {
@@ -2965,6 +2999,40 @@
         }
       }
     },
+    "%lld challenges done" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Challenges geschafft"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld retos completados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld défis réussis"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャレンジ達成%lld回"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld desafios concluídos"
+          }
+        }
+      }
+    },
     "%lld day streak, %lld minutes today" : {
       "localizations" : {
         "de" : {
@@ -3619,6 +3687,40 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld focus sessions finished in one week" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Fokus-Sitzungen in einer Woche beendet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sesiones terminadas en una semana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sessions terminées en une semaine"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1週間で%lld回のセッションを完了"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sessões de foco concluídas em uma semana"
           }
         }
       }
@@ -4329,6 +4431,46 @@
         }
       }
     },
+    "%lld sessions of %lld+ minutes in one week" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Sitzungen à %lld+ Minuten in einer Woche"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld sessions of %2$lld+ minutes in one week"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sesiones de %lld+ minutos en una semana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sessions de %lld+ minutes en une semaine"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1週間で%2$lld分以上のセッションを%1$lld回"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sessões de %lld+ minutos em uma semana"
+          }
+        }
+      }
+    },
     "%lld-day streak" : {
       "localizations" : {
         "de" : {
@@ -4990,6 +5132,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Basta um nome e um ícone"
+          }
+        }
+      }
+    },
+    "A new one each week, sized from your last few weeks." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede Woche eine neue, passend zu deinen letzten Wochen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uno nuevo cada semana, ajustado a tus últimas semanas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un nouveau chaque semaine, calibré sur vos dernières semaines."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "毎週新しいチャレンジ。最近の数週間に合わせて設定されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um novo a cada semana, ajustado às suas últimas semanas."
           }
         }
       }
@@ -6830,36 +7006,36 @@
         }
       }
     },
-    "Check today's NoFeed focus challenge and your progress." : {
+    "Check this week's NoFeed challenge and your progress." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sieh dir die heutige NoFeed-Fokus-Challenge und deinen Fortschritt an."
+            "value" : "Sieh dir die NoFeed-Challenge dieser Woche und deinen Fortschritt an."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Consulta el reto de concentración de hoy en NoFeed y tu progreso."
+            "value" : "Consulta el reto semanal de NoFeed y tu progreso."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Consulte le défi de concentration NoFeed du jour et ta progression."
+            "value" : "Consultez le défi NoFeed de la semaine et votre progression."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今日のNoFeed集中チャレンジと進み具合を確認します。"
+            "value" : "今週のNoFeedチャレンジと進み具合を確認します。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Veja o desafio de foco de hoje no NoFeed e seu progresso."
+            "value" : "Veja o desafio semanal do NoFeed e seu progresso."
           }
         }
       }
@@ -7000,112 +7176,6 @@
         }
       }
     },
-    "Complete %lld focus sessions" : {
-      "localizations" : {
-        "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Schließe %lld Fokussitzung ab"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Schließe %lld Fokussitzungen ab"
-                }
-              }
-            }
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Complete %lld focus session"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Complete %lld focus sessions"
-                }
-              }
-            }
-          }
-        },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Completa %lld sesión de concentración"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Completa %lld sesiones de concentración"
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Termine %lld session de concentration"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Termine %lld sessions de concentration"
-                }
-              }
-            }
-          }
-        },
-        "ja" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "集中セッションを%lld回完了する"
-                }
-              }
-            }
-          }
-        },
-        "pt-BR" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Conclua %lld sessão de foco"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Conclua %lld sessões de foco"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Complete 10 sessions" : {
       "localizations" : {
         "de" : {
@@ -7170,40 +7240,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conclua 50 sessões"
-          }
-        }
-      }
-    },
-    "Complete a %lld-minute session" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schließe eine %lld-Minuten-Sitzung ab"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Completa una sesión de %lld minutos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fais une session de %lld minutes"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld分のセッションを1回完了する"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conclua uma sessão de %lld minutos"
           }
         }
       }
@@ -8296,36 +8332,36 @@
         }
       }
     },
-    "Done! You completed today's challenge: %@." : {
+    "Done: %@." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geschafft! Du hast die heutige Challenge gemeistert: %@."
+            "value" : "Geschafft: %@."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¡Hecho! Completaste el reto de hoy: %@."
+            "value" : "Hecho: %@."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bravo ! Tu as relevé le défi du jour : %@."
+            "value" : "Réussi : %@."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "達成！今日のチャレンジ「%@」をクリアしました。"
+            "value" : "達成：%@。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pronto! Você concluiu o desafio de hoje: %@."
+            "value" : "Feito: %@."
           }
         }
       }
@@ -9252,6 +9288,80 @@
         }
       }
     },
+    "Finish %lld focus sessions this week" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beende diese Woche %lld Fokus-Sitzungen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina %lld sesiones esta semana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminez %lld sessions cette semaine"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今週は集中セッションを%lld回完了する"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conclua %lld sessões de foco nesta semana"
+          }
+        }
+      }
+    },
+    "Finish %lld sessions of %lld minutes or more" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beende %lld Sitzungen von %lld Minuten oder mehr"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Finish %1$lld sessions of %2$lld minutes or more"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina %lld sesiones de %lld minutos o más"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminez %lld sessions de %lld minutes ou plus"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld分以上のセッションを%1$lld回完了する"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conclua %lld sessões de %lld minutos ou mais"
+          }
+        }
+      }
+    },
     "Finish the session — %@ — or end it first, then try again." : {
       "localizations" : {
         "de" : {
@@ -9660,108 +9770,36 @@
         }
       }
     },
-    "Focus for %lld minutes today" : {
+    "Focus for %@ this week" : {
       "localizations" : {
         "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Heute %lld Minute fokussieren"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Heute %lld Minuten fokussieren"
-                }
-              }
-            }
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Focus for %lld minute today"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Focus for %lld minutes today"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokussiere dich diese Woche %@"
           }
         },
         "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Concéntrate %lld minuto hoy"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Concéntrate %lld minutos hoy"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concéntrate %@ esta semana"
           }
         },
         "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Concentre-toi %lld minute aujourd’hui"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Concentre-toi %lld minutes aujourd’hui"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concentrez-vous %@ cette semaine"
           }
         },
         "ja" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "今日%lld分集中する"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今週は%@集中する"
           }
         },
         "pt-BR" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Foque por %lld minuto hoje"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Foque por %lld minutos hoje"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foque por %@ nesta semana"
           }
         }
       }
@@ -9830,6 +9868,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Minutos de foco hoje"
+          }
+        }
+      }
+    },
+    "Focus on %lld different days this week" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokussiere dich diese Woche an %lld verschiedenen Tagen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concéntrate %lld días distintos esta semana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concentrez-vous %lld jours différents cette semaine"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今週は%lld日、集中する日をつくる"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foque em %lld dias diferentes nesta semana"
           }
         }
       }
@@ -10068,6 +10140,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mente focada"
+          }
+        }
+      }
+    },
+    "Focused on %lld days in one week" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An %lld Tagen fokussiert in einer Woche"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concentración %lld días en una semana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concentré %lld jours en une semaine"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1週間で%lld日集中"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foco em %lld dias em uma semana"
           }
         }
       }
@@ -15927,6 +16033,40 @@
         }
       }
     },
+    "Share" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teilen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共有"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhar"
+          }
+        }
+      }
+    },
     "Share this session" : {
       "localizations" : {
         "de" : {
@@ -17854,6 +17994,40 @@
         }
       }
     },
+    "This Week's Focus Challenge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokus-Challenge der Woche"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reto semanal de concentración"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Défi de concentration de la semaine"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今週の集中チャレンジ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desafio de foco da semana"
+          }
+        }
+      }
+    },
     "This week, %@. Today is %@." : {
       "localizations" : {
         "de" : {
@@ -17890,6 +18064,80 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nesta semana, %1$@. Hoje é %2$@."
+          }
+        }
+      }
+    },
+    "This week: %@. You're at %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Woche: %@. Du bist bei %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This week: %1$@. You're at %2$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta semana: %@. Llevas %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette semaine : %@. Vous en êtes à %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今週：%@。現在%@です。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nesta semana: %@. Você está em %@."
+          }
+        }
+      }
+    },
+    "This week’s challenge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Challenge dieser Woche"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reto de esta semana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le défi de la semaine"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今週のチャレンジ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O desafio desta semana"
           }
         }
       }
@@ -18162,114 +18410,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hoje · %@"
-          }
-        }
-      }
-    },
-    "Today's Challenge" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heutige Challenge"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reto de hoy"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Défi du jour"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今日のチャレンジ"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desafio de Hoje"
-          }
-        }
-      }
-    },
-    "Today's Focus Challenge" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heutige Fokus-Challenge"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reto de concentración de hoy"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Défi de concentration du jour"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今日の集中チャレンジ"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desafio de Foco de Hoje"
-          }
-        }
-      }
-    },
-    "Today's challenge: %@. You're at %lld of %lld." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heutige Challenge: %1$@. Du bist bei %2$lld von %3$lld."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Today's challenge: %1$@. You're at %2$lld of %3$lld."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reto de hoy: %1$@. Llevas %2$lld de %3$lld."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Défi du jour : %1$@. Tu en es à %2$lld sur %3$lld."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今日のチャレンジ：%1$@。進み具合は%2$lld/%3$lldです。"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desafio de hoje: %1$@. Você está em %2$lld de %3$lld."
           }
         }
       }
@@ -19056,6 +19196,40 @@
         }
       }
     },
+    "Week of %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woche vom %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semana del %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semaine du %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@の週"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semana de %@"
+          }
+        }
+      }
+    },
     "Weekdays" : {
       "localizations" : {
         "de" : {
@@ -19120,6 +19294,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fins de semana"
+          }
+        }
+      }
+    },
+    "Weekly Challenge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wochen-Challenge"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reto semanal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Défi de la semaine"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "週間チャレンジ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desafio semanal"
           }
         }
       }
@@ -21657,6 +21865,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "até começar"
+          }
+        }
+      }
+    },
+    "weekly challenge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wochen-Challenge"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reto semanal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "défi de la semaine"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "週間チャレンジ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "desafio semanal"
           }
         }
       }

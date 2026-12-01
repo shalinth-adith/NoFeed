@@ -30,6 +30,9 @@ DeviceActivity). No account, no server: everything stays on the device.
 - **Insights.** The calendar week, sessions, how often a blocked app was reached
   for, daily goals, a weekly recap with a shareable card, and "What works for you"
   rules once ten sessions have a reflection (Focused / Distracted / Interrupted).
+- **Weekly challenges.** One a week on Insights (time, days, sessions or long
+  sessions, in turn), sized from the user's last four weeks and measured from
+  completed sessions. A done challenge ends in a share card (`WeeklyChallenge`).
 - **Outside the app.** A Home Screen and Lock Screen widget with a Start button
   and live countdown, a Live Activity, a Control Center button, Siri and
   Shortcuts intents, and actions on the session-end notification.

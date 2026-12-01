@@ -31,7 +31,7 @@ the next starts. ✅ marks a phase that is built and waiting for, or past, that 
 | 3 ✅ | Mindful pause | 1 | A per-profile "pause, don't block" mode. The shield's second button asks once, makes you wait ten seconds (`.defer` redraws the shield), then opens the unlock window. Device test: `docs/TEST_PHASE_3.md`. |
 | 4 ✅ | Focus mode link | 2 | `ApplyFocusProfileIntent` registers an enforcer while the iOS Focus is on, capped at 12 hours so a missed "off" can't strand a shield. Device test: `docs/TEST_PHASE_4.md`. |
 | 5 ✅ | Locked sessions | 2 | A strict option with `application.denyAppRemoval` for the session. Ending early stays strict's one-minute hold, any time (changed from "no early end, one exit a week" at the user's request). Device test: `docs/TEST_PHASE_5.md`. |
-| 6 | Weekly challenges | 1 | Challenges measured from session history, each ending in a share card. |
+| 6 ✅ | Weekly challenges | 1 | Challenges measured from session history, each ending in a share card. One a week on Insights, four kinds in turn, sized from the user's last four weeks. Device test: `docs/TEST_PHASE_6.md`. |
 | 7 | Location triggers | 2 | Arriving at a saved place starts a profile. `CLMonitor`, "Always" location, opt-in. |
 | 8 | Focus with a friend | 1 | SharePlay over Messages or FaceTime: both see whether the other held. An invite link works without SharePlay. |
 | 9 | iCloud sync | 3 | Opt-in `NSPersistentCloudKitContainer` mirroring. App choices stay per device (Screen Time tokens are device-specific). |

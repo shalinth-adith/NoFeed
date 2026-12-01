@@ -2,23 +2,26 @@
 //  ChallengeIntent.swift
 //  NoFeed
 //
-//  Exposes the daily challenge to Siri / Shortcuts via AppIntents.
+//  Exposes the weekly challenge to Siri / Shortcuts via AppIntents.
 //
 
 import AppIntents
 
+/// The type name is kept from the daily version so Shortcuts users already
+/// have don't break; it now answers with the week's challenge.
 struct TodaysChallengeIntent: AppIntent {
-    static var title: LocalizedStringResource = "Today's Focus Challenge"
-    static var description = IntentDescription("Check today's NoFeed focus challenge and your progress.")
+    static var title: LocalizedStringResource = "This Week's Focus Challenge"
+    static var description = IntentDescription("Check this week's NoFeed challenge and your progress.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let service = ChallengeService()
+        let service = ChallengeService(notify: false)
         let challenge = service.challenge
+        let progress = challenge.progressText(service.progress)
         if service.isComplete {
-            return .result(dialog: "Done! You completed today's challenge: \(challenge.title).")
+            return .result(dialog: "Done: \(challenge.doneLine).")
         } else {
-            return .result(dialog: "Today's challenge: \(challenge.title). You're at \(service.progress) of \(challenge.target).")
+            return .result(dialog: "This week: \(challenge.title). You're at \(progress).")
         }
     }
 }
@@ -40,7 +43,7 @@ struct NoFeedShortcuts: AppShortcutsProvider {
                 "Check my \(.applicationName) challenge",
                 "What's my \(.applicationName) focus challenge"
             ],
-            shortTitle: "Today's Challenge",
+            shortTitle: "Weekly Challenge",
             systemImageName: "checklist"
         )
     }

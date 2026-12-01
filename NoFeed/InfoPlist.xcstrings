@@ -1,0 +1,86 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocationWhenInUseUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NoFeed uses where you are only to notice when you reach a place you saved, so it can block that place's apps. Your location stays on your iPhone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NoFeed usa tu ubicación solo para saber cuándo llegas a un lugar que guardaste y bloquear sus apps. Tu ubicación se queda en tu iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NoFeed utilise votre position uniquement pour savoir quand vous arrivez à un lieu enregistré et bloquer ses apps. Votre position reste sur votre iPhone."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NoFeed nutzt deinen Standort nur, um zu erkennen, wann du einen gespeicherten Ort erreichst, und dessen Apps zu blockieren. Dein Standort bleibt auf deinem iPhone."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NoFeedは、保存した場所に着いたことを知ってその場所のアプリをブロックするためだけに位置情報を使います。位置情報はiPhoneの外に出ません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O NoFeed usa sua localização só para saber quando você chega a um lugar salvo e bloquear os apps dele. Sua localização fica no seu iPhone."
+          }
+        }
+      }
+    },
+    "NSLocationAlwaysAndWhenInUseUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To block a saved place's apps as you arrive, even with NoFeed closed, iOS needs Always. Your location stays on your iPhone and is never stored or sent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para bloquear las apps de un lugar guardado al llegar, incluso con NoFeed cerrado, iOS necesita «Siempre». Tu ubicación se queda en tu iPhone y nunca se guarda ni se envía."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour bloquer les apps d’un lieu enregistré dès votre arrivée, même NoFeed fermé, iOS a besoin de « Toujours ». Votre position reste sur votre iPhone et n’est jamais enregistrée ni envoyée."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damit NoFeed die Apps eines gespeicherten Orts bei deiner Ankunft blockieren kann, auch wenn die App geschlossen ist, braucht iOS „Immer“. Dein Standort bleibt auf deinem iPhone und wird nie gespeichert oder gesendet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NoFeedを閉じていても、保存した場所に着いたときにアプリをブロックするには「常に」が必要です。位置情報はiPhoneの中にとどまり、保存も送信もされません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para bloquear os apps de um lugar salvo quando você chega, mesmo com o NoFeed fechado, o iOS precisa de “Sempre”. Sua localização fica no seu iPhone e nunca é guardada nem enviada."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

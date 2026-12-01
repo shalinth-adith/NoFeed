@@ -94,6 +94,10 @@ targets:
               # (a user's Shortcut, an old link) would break if it were dropped.
               - nofeed
               - zenly
+        # Saved places (PlaceTriggers). Asked for only when the user saves one.
+        # Translations: NoFeed/InfoPlist.xcstrings.
+        NSLocationWhenInUseUsageDescription: "NoFeed uses where you are only to notice when you reach a place you saved, so it can block that place's apps. Your location stays on your iPhone."
+        NSLocationAlwaysAndWhenInUseUsageDescription: "To block a saved place's apps as you arrive, even with NoFeed closed, iOS needs Always. Your location stays on your iPhone and is never stored or sent."
         UIBackgroundModes:
           - processing
           - fetch

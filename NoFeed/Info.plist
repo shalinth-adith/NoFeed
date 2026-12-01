@@ -36,6 +36,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>To block a saved place's apps as you arrive, even with NoFeed closed, iOS needs Always. Your location stays on your iPhone and is never stored or sent.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>NoFeed uses where you are only to notice when you reach a place you saved, so it can block that place's apps. Your location stays on your iPhone.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

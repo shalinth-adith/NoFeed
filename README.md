@@ -27,6 +27,9 @@ DeviceActivity). No account, no server: everything stays on the device.
 - **Focus mode link.** A NoFeed Focus filter blocks a profile's apps while an
   iOS Focus is on, and stops on its own after 12 hours if the "off" never
   arrives (`FocusModeLink`).
+- **Places.** Save where you are; arriving there blocks a profile's apps until
+  you leave (12 h at most). Opt-in, "Always" location, nothing stored but the
+  places themselves (`PlaceTriggers`, `CLMonitor`).
 - **Insights.** The calendar week, sessions, how often a blocked app was reached
   for, daily goals, a weekly recap with a shareable card, and "What works for you"
   rules once ten sessions have a reflection (Focused / Distracted / Interrupted).

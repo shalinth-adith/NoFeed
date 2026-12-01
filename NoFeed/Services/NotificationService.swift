@@ -34,6 +34,11 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     private static let reflectActionPrefix = "nofeed.reflect."
     static let sessionStartedAtKey = "sessionStartedAt"
 
+    /// Arriving at a saved place, with "Not this time".
+    static let placeArrivalCategory = "nofeed.place.arrival"
+    private static let placeSkipAction = "nofeed.place.skip"
+    private static let placeIDKey = "placeID"
+
     /// Install as the notification-center delegate. Without a delegate, iOS
     /// silently drops any notification that arrives while the app is in the
     /// foreground — schedule start reminders/alerts included. Call once at
@@ -52,7 +57,16 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
                                               actions: actions,
                                               intentIdentifiers: [],
                                               options: [])
-        center.setNotificationCategories([category])
+        // No `.foreground` on "Not this time": the point is to keep going in
+        // whatever app you were in, so it runs in the background.
+        let skip = UNNotificationAction(identifier: Self.placeSkipAction,
+                                        title: String(localized: "Not this time"),
+                                        options: [])
+        let arrival = UNNotificationCategory(identifier: Self.placeArrivalCategory,
+                                             actions: [skip],
+                                             intentIdentifiers: [],
+                                             options: [])
+        center.setNotificationCategories([category, arrival])
     }
 
     /// Present notifications while the app is foregrounded. Session-end and
@@ -83,6 +97,13 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             return
         }
 
+        // "Not this time" on arriving at a saved place.
+        if response.actionIdentifier == Self.placeSkipAction,
+           let raw = info[Self.placeIDKey] as? String, let id = UUID(uuidString: raw) {
+            await MainActor.run { PlaceTriggers.shared.skipThisVisit(id) }
+            return
+        }
+
         guard info["kind"] as? String == Self.weeklyRecapKind else { return }
         // Posted rather than presented directly: only `RootView` knows whether a
         // session cover is already up, and it owns the presentation either way.
@@ -90,6 +111,25 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             NotificationCenter.default.post(name: .noFeedOpenRecap, object: nil)
         }
     }
+
+    /// "Work is on: you're at Office", delivered at once.
+    func notifyPlaceArrival(placeID: UUID, placeName: String, profileName: String) {
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "\(profileName) is on")
+        content.body = String(localized: "You\u{2019}re at \(placeName). Its apps are blocked until you leave.")
+        content.categoryIdentifier = Self.placeArrivalCategory
+        content.userInfo = [Self.placeIDKey: placeID.uuidString]
+        center.add(UNNotificationRequest(identifier: Self.placeArrivalID(placeID), content: content, trigger: nil))
+    }
+
+    /// Take the arrival notification away once its block has ended.
+    func clearPlaceArrival(placeID: UUID) {
+        let id = Self.placeArrivalID(placeID)
+        center.removeDeliveredNotifications(withIdentifiers: [id])
+        center.removePendingNotificationRequests(withIdentifiers: [id])
+    }
+
+    private static func placeArrivalID(_ id: UUID) -> String { "nofeed.place.\(id.uuidString)" }
 
     func requestAuthorization() async {
         _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])

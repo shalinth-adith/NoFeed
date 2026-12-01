@@ -73,6 +73,19 @@ DeviceActivity monitor releases it. Ending the session early releases it at
 once. Nothing is locked unless the user turns this on for a profile and
 confirms the alert.
 
+### Places and location (optional, off by default)
+
+**Schedule** tab → **Places** → **Save where you are now**. A saved place
+blocks a chosen profile's apps while the user is there. Location is requested
+only at that moment: While Using first, then **Always**, because arrivals have
+to be noticed with NoFeed closed (iOS region monitoring, `CLMonitor`). Without
+a saved place NoFeed never asks for location. The location is used only on
+the device; nothing is stored apart from each saved place's centre, radius
+and name, and nothing is sent anywhere. A block started by arriving ends when
+the user leaves, and after twelve hours at most. One switch (**Use places**) turns
+the whole feature off, and each arrival can be waved off with **Not this
+time**, in the arrival notification or on the Places screen.
+
 ### The four tabs
 
 **Focus** · **Insights** · **Schedule** · **Settings**

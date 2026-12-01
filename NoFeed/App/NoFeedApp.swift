@@ -27,6 +27,10 @@ struct NoFeedApp: App {
         // Install the notification delegate before anything schedules or
         // delivers — otherwise foreground notifications are silently dropped.
         NotificationService.shared.activate()
+        // Before the first frame: a background relaunch for "arrived at a
+        // saved place" has to find the region listener running again. Does
+        // nothing (and asks for nothing) until a place has been saved.
+        MainActor.assumeIsolated { PlaceTriggers.shared.start() }
         #if DEBUG
         // Before anything reads it — `FocusSessionController.restoreIfNeeded`
         // runs on the first `.active` and would bring a test's leftover session
@@ -149,6 +153,7 @@ struct NoFeedApp: App {
             .environment(achievements)
             .environment(challenges)
             .environment(limits)
+            .environment(PlaceTriggers.shared)
             // The widget's "Start Work" tap. A widget cannot run an intent that
             // opens the app, so it sends a URL instead; this turns it into the
             // same request the intents make and starts straight away — the

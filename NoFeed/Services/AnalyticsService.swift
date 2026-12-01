@@ -21,7 +21,7 @@ struct DayStat: Identifiable {
 @Observable
 @MainActor
 final class AnalyticsService {
-    private let history: SessionHistory
+    let history: SessionHistory
 
     init(history: SessionHistory? = nil) {
         self.history = history ?? SessionHistory()

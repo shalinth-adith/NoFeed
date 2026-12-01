@@ -21,5 +21,7 @@ enum WidgetRefresh {
     static func sessionChanged(history: SessionHistory) {
         history.writeStatsSnapshot()
         WidgetCenter.shared.reloadTimelines(ofKind: kind)
+        // The Moon Garden grows with every recorded session.
+        GardenKeeper.refresh(history: history)
     }
 }

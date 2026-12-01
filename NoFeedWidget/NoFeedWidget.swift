@@ -382,6 +382,7 @@ struct NoFeedWidget: Widget {
 struct NoFeedWidgetBundle: WidgetBundle {
     var body: some Widget {
         NoFeedWidget()
+        MoonGardenWidget()
         FocusLiveActivity()
         if #available(iOS 18.0, *) {
             StartFocusControl()

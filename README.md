@@ -43,6 +43,11 @@ DeviceActivity). No account, no server: everything stays on the device.
 - **Insights.** The calendar week, sessions, how often a blocked app was reached
   for, daily goals, a weekly recap with a shareable card, and "What works for you"
   rules once ten sessions have a reflection (Focused / Distracted / Interrupted).
+- **Moon Garden.** A night garden on Insights and a Home Screen widget that
+  grows one plant per finished session (taller for longer sessions, in the
+  profile's tone), with a firefly for each blocked app left alone. Nothing
+  wilts; a new plot each week, past weeks in an album. Drawn in code
+  (`MoonGarden`, `MoonGardenView`, `MoonGardenWidget`).
 - **Weekly challenges.** One a week on Insights (time, days, sessions or long
   sessions, in turn), sized from the user's last four weeks and measured from
   completed sessions. A done challenge ends in a share card (`WeeklyChallenge`).

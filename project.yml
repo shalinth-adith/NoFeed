@@ -305,6 +305,8 @@ targets:
       - path: Shared/ActiveSessionInfo.swift
       - path: Shared/ProfileDirectory.swift
       - path: Shared/FocusProfileEntity.swift
+      - path: Shared/MoonGarden.swift
+      - path: Shared/MoonGardenView.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: me.adithyan.shalinth.Zenly.ZenlyWidget

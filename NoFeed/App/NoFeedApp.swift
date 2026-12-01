@@ -181,6 +181,11 @@ struct NoFeedApp: App {
             // same request the intents make and starts straight away — the
             // `.active` handler may already have run by the time the URL lands.
             .onOpenURL { url in
+                // The Moon Garden widget opens Insights, where the garden is.
+                if url.scheme?.lowercased() == FocusLaunchRequest.scheme, url.host?.lowercased() == "insights" {
+                    NotificationCenter.default.post(name: .noFeedOpenInsights, object: nil)
+                    return
+                }
                 // A friend's invite link: focus until they do.
                 if let invite = TogetherInvite(url: url) {
                     if let minutes = invite.minutesLeft() { startTogetherSession(minutes: minutes) }

@@ -28,6 +28,9 @@ extension Notification.Name {
     /// than on a tab for the same reason the session cover is (see below): the
     /// tap can arrive with any tab selected.
     static let noFeedOpenRecap = Notification.Name("noFeedOpenRecap")
+
+    /// Posted for `nofeed://insights`, the Moon Garden widget's tap.
+    static let noFeedOpenInsights = Notification.Name("noFeedOpenInsights")
 }
 
 struct RootView: View {
@@ -91,6 +94,9 @@ struct RootView: View {
                 try? await Task.sleep(for: .milliseconds(600))
                 session.surface()
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .noFeedOpenInsights)) { _ in
+            selection = 1
         }
         .onReceive(NotificationCenter.default.publisher(for: .noFeedOpenRecap)) { _ in
             // Never over a running session. The cover on this same view is

@@ -31,6 +31,9 @@ struct AnalyticsView: View {
     @State private var showingRecap = false
     /// Rendered when Insights appears, and only once the challenge is done.
     @State private var challengeCard: SharedChallengeCard?
+    @State private var garden: MoonGarden = .empty(weekStart: Date())
+    @State private var gardenCard: SharedGardenCard?
+    @State private var showingAlbum = false
     /// Completed sessions nobody has said anything about yet; the card asks
     /// about the first and moves on as each is answered.
     @State private var unreflected: [FocusSession] = []
@@ -52,6 +55,11 @@ struct AnalyticsView: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
                             title
+
+                            sectionLabel("Moon garden")
+                                .padding(.bottom, 14)
+                            gardenBlock
+                                .padding(.bottom, 34)
 
                             sectionLabel("History")
                                 .padding(.bottom, 14)
@@ -105,6 +113,7 @@ struct AnalyticsView: View {
             .toolbar(.hidden, for: .navigationBar)
             .onAppear(perform: refresh)
             .sheet(isPresented: $showingRecap) { WeeklyRecapView() }
+            .sheet(isPresented: $showingAlbum) { GardenAlbumView() }
         }
     }
 
@@ -122,6 +131,11 @@ struct AnalyticsView: View {
         rules = analytics.insightRules()
         score = analytics.focusScore(dailyGoalMinutes: dailyGoalMinutes)
         challenges.refresh()
+        garden = GardenKeeper.current(history: analytics.history)
+        GardenStore.save(garden)   // fireflies change without a session
+        gardenCard = garden.isEmpty ? nil
+            : GardenShareCardRenderer.image(for: garden, moonHex: profiles.activeProfile?.accentHex ?? "7C93E8")
+                .map(SharedGardenCard.init)
         challengeCard = challenges.isComplete
             ? ChallengeShareCardRenderer.image(for: challenges.challenge,
                                                accentHex: profiles.activeProfile?.accentHex,
@@ -129,6 +143,57 @@ struct AnalyticsView: View {
                 .map(SharedChallengeCard.init)
             : nil
         analytics.updateSnapshot()
+    }
+
+    // MARK: - Moon garden
+
+    /// This week's garden, what it is made of, and the way to the album.
+    private var gardenBlock: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            MoonGardenView(garden: garden, moonHex: profiles.activeProfile?.accentHex ?? "7C93E8")
+                .frame(height: 190)
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .accessibilityIdentifier("insights-garden")
+
+            Text(verbatim: gardenCaption)
+                .font(ZTheme.Font.body(13))
+                .foregroundStyle(ZTheme.Palette.text(0.55))
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 18) {
+                if let card = gardenCard {
+                    ShareLink(item: card,
+                              preview: SharePreview(Text("My garden this week"), image: Image(uiImage: card.image))) {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                            .font(ZTheme.Font.body(14, weight: .medium))
+                            .foregroundStyle(tone)
+                            .frame(minHeight: 44)
+                    }
+                    .accessibilityIdentifier("insights-garden-share")
+                }
+                Button {
+                    Haptics.light()
+                    showingAlbum = true
+                } label: {
+                    Text("Past gardens")
+                        .font(ZTheme.Font.body(14, weight: .medium))
+                        .foregroundStyle(ZTheme.Palette.text(0.55))
+                        .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("insights-garden-album")
+            }
+        }
+    }
+
+    private var gardenCaption: String {
+        if garden.isEmpty {
+            return String(localized: "Finish a focus session and something grows here. Longer sessions grow taller, and a new plot starts each week.")
+        }
+        let plants = String(localized: "\(garden.plants.count) planted this week")
+        let flowers = garden.flowerCount > 0 ? " · " + String(localized: "\(garden.flowerCount) in flower") : ""
+        let fireflies = garden.fireflies > 0 ? " · " + String(localized: "\(garden.fireflies) fireflies") : ""
+        return plants + flowers + fireflies
     }
 
     // MARK: - This week's challenge

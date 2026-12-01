@@ -22,6 +22,10 @@ short ones help; Screen Time is not needed to see the garden.
 
 7. Long-press the Home Screen › + › NoFeed › **Moon garden**. **Expect**
    small, medium and large. The gallery shows a sample garden.
+7a. Add the **small** one. **Expect** one plant, not a row: a glowing seed
+    in the soil before any session this week, a sprout after one, leaves at
+    three, a bud at five, and a flower from seven, in the colour of the
+    profile used most.
 8. Add the medium one. **Expect** this week's garden and "N planted".
    Finish a session: **expect** the widget to gain a plant within a minute.
 9. Tap the widget. **Expect** NoFeed to open on Insights.

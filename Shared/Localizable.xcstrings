@@ -13661,6 +13661,40 @@
         }
       }
     },
+    "Moon garden: one plant grown by %lld sessions this week" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mondgarten: eine Pflanze, gewachsen durch %lld Sitzungen diese Woche"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jardín lunar: una planta que han hecho crecer %lld sesiones esta semana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jardin lunaire : une plante qui a poussé avec %lld sessions cette semaine"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月の庭：今週%lld回のセッションで育った1本の植物"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jardim da lua: uma planta que cresceu com %lld sessões nesta semana"
+          }
+        }
+      }
+    },
     "More quiet than last week. It is adding up." : {
       "localizations" : {
         "de" : {

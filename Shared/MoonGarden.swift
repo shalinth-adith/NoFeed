@@ -71,6 +71,25 @@ struct MoonGarden: Codable, Equatable {
     var flowerCount: Int { plants.filter { $0.stage == .flower }.count }
     var isEmpty: Bool { plants.isEmpty }
 
+    /// The small widget's single plant: how far the whole week has grown it.
+    /// Nil is a seed (nothing finished yet); then sprout at one session, leaves
+    /// at three, a bud at five, and a flower from seven, about one a day.
+    var weekStage: GardenPlant.Stage? {
+        switch plants.count {
+        case 0: return nil
+        case 1...2: return .sprout
+        case 3...4: return .leaf
+        case 5...6: return .bud
+        default: return .flower
+        }
+    }
+
+    /// The tone the week was mostly spent in, for the single plant.
+    var dominantHex: String? {
+        let counts = Dictionary(grouping: plants, by: \.accentHex).mapValues(\.count)
+        return counts.max { a, b in a.value == b.value ? a.key > b.key : a.value < b.value }?.key
+    }
+
     static func empty(weekStart: Date) -> MoonGarden {
         MoonGarden(weekStart: weekStart, plants: [], fireflies: 0)
     }

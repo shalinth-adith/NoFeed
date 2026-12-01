@@ -18,9 +18,15 @@
 import SwiftUI
 
 struct MoonGardenView: View {
+    /// `garden`: every session of the week, one plant each. `single`: one
+    /// plant that the whole week grows (the small widget, where a row of
+    /// plants is too crowded to read).
+    enum Style { case garden, single }
+
     let garden: MoonGarden
     /// The moon's ring, normally the active profile's tone.
     var moonHex: String = "7C93E8"
+    var style: Style = .garden
 
     private static let skyTop = Color(hex: "07080A")
     private static let skyBottom = Color(hex: "12151F")
@@ -43,6 +49,9 @@ struct MoonGardenView: View {
 
     private var accessibilityText: String {
         if garden.isEmpty { return String(localized: "Moon garden, nothing planted yet this week") }
+        if style == .single {
+            return String(localized: "Moon garden: one plant grown by \(garden.plants.count) sessions this week")
+        }
         return String(localized: "Moon garden: \(garden.plants.count) plants, \(garden.flowerCount) in flower, \(garden.fireflies) fireflies")
     }
 
@@ -56,7 +65,7 @@ struct MoonGardenView: View {
 
         // A few faint stars, the same ones all week.
         var random = GardenRandom(seed: UInt64(bitPattern: Int64(garden.weekStart.timeIntervalSinceReferenceDate)))
-        for _ in 0..<14 {
+        for _ in 0..<(style == .single ? 6 : 14) {
             let point = CGPoint(x: random.unit() * size.width, y: random.unit() * size.height * 0.55)
             let radius = 0.5 + random.unit() * 0.7
             context.fill(Path(ellipseIn: CGRect(x: point.x - radius, y: point.y - radius,
@@ -67,8 +76,8 @@ struct MoonGardenView: View {
 
     private func drawMoon(_ context: inout GraphicsContext, _ size: CGSize) {
         let tone = GardenTone.color(moonHex)
-        let radius = min(size.width, size.height) * 0.11
-        let center = CGPoint(x: size.width * 0.8, y: size.height * 0.24)
+        let radius = min(size.width, size.height) * (style == .single ? 0.08 : 0.11)
+        let center = CGPoint(x: size.width * (style == .single ? 0.78 : 0.8), y: size.height * 0.2)
         func circle(_ r: CGFloat) -> Path {
             Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
         }
@@ -112,7 +121,14 @@ struct MoonGardenView: View {
 
     private func drawPlants(_ context: inout GraphicsContext, _ size: CGSize) {
         let plants = garden.plants
-        guard !plants.isEmpty else { return }
+        guard !plants.isEmpty else {
+            drawSeed(&context, size)
+            return
+        }
+        if style == .single {
+            drawSinglePlant(&context, size)
+            return
+        }
         let left = size.width * 0.07, right = size.width * 0.93
         let slot = (right - left) / CGFloat(max(plants.count, 1))
         let scale = size.height
@@ -127,6 +143,47 @@ struct MoonGardenView: View {
             let tone = GardenTone.color(plant.accentHex)
             drawPlant(&context, plant.stage, base: base, top: top, height: height, tone: tone, random: &random)
         }
+    }
+
+    /// The small widget: one plant, centred and larger, grown as far as the
+    /// week has grown it, in the tone the week was mostly spent in.
+    private func drawSinglePlant(_ context: inout GraphicsContext, _ size: CGSize) {
+        guard let stage = garden.weekStage else { return }
+        var random = GardenRandom(seed: UInt64(bitPattern: Int64(garden.weekStart.timeIntervalSinceReferenceDate)) &+ 3)
+        let x = size.width * 0.46
+        let base = CGPoint(x: x, y: groundY(x, size) + 1)
+        let height = size.height * stemHeight(stage) * 1.45
+        let top = CGPoint(x: base.x + (random.unit() - 0.5) * height * 0.18, y: base.y - height)
+        drawPlant(&context, stage, base: base, top: top, height: height,
+                  tone: GardenTone.color(garden.dominantHex ?? moonHex), random: &random)
+    }
+
+    /// An empty week: a seed in a small mound of soil, faintly lit, waiting.
+    /// Inviting rather than bare: something is already there to grow.
+    private func drawSeed(_ context: inout GraphicsContext, _ size: CGSize) {
+        let tone = GardenTone.color(moonHex)
+        let x = size.width * (style == .single ? 0.46 : 0.5)
+        let ground = groundY(x, size)
+        let unit = min(size.width, size.height)
+
+        // The mound.
+        let moundWidth = unit * 0.22, moundHeight = unit * 0.05
+        var mound = Path()
+        mound.move(to: CGPoint(x: x - moundWidth / 2, y: ground + 1))
+        mound.addQuadCurve(to: CGPoint(x: x + moundWidth / 2, y: ground + 1),
+                           control: CGPoint(x: x, y: ground - moundHeight * 2))
+        mound.closeSubpath()
+        context.fill(mound, with: .color(Color(hex: "1A1E2A")))
+
+        // The seed, and its glow.
+        let seed = CGPoint(x: x, y: ground - moundHeight * 0.55)
+        let glow = unit * 0.16
+        context.fill(Path(ellipseIn: CGRect(x: seed.x - glow, y: seed.y - glow, width: glow * 2, height: glow * 2)),
+                     with: .radialGradient(Gradient(colors: [tone.opacity(0.35), tone.opacity(0)]),
+                                           center: seed, startRadius: 0, endRadius: glow))
+        let r = unit * 0.022
+        context.fill(Path(ellipseIn: CGRect(x: seed.x - r * 0.8, y: seed.y - r, width: r * 1.6, height: r * 2)),
+                     with: .color(tone))
     }
 
     private func stemHeight(_ stage: GardenPlant.Stage) -> CGFloat {
@@ -213,9 +270,11 @@ struct MoonGardenView: View {
 
     private func drawFireflies(_ context: inout GraphicsContext, _ size: CGSize) {
         guard garden.fireflies > 0 else { return }
+        // A few at most in the single style, or they crowd the one plant.
+        let count = style == .single ? min(garden.fireflies, 3) : garden.fireflies
         var random = GardenRandom(seed: UInt64(bitPattern: Int64(garden.weekStart.timeIntervalSinceReferenceDate)) &+ 7)
         let dot = max(1.2, min(size.width, size.height) * 0.012)
-        for _ in 0..<garden.fireflies {
+        for _ in 0..<count {
             let point = CGPoint(x: size.width * (0.06 + random.unit() * 0.88),
                                 y: size.height * (0.42 + random.unit() * 0.3))
             context.fill(Path(ellipseIn: CGRect(x: point.x - dot * 4, y: point.y - dot * 4, width: dot * 8, height: dot * 8)),

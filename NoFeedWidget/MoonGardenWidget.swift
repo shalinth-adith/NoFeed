@@ -78,7 +78,9 @@ struct MoonGardenWidgetView: View {
                         .padding(14)
                 }
             default:
-                MoonGardenView(garden: entry.garden, moonHex: entry.moonHex)
+                // One plant the week grows: a row of plants is too crowded to
+                // read at this size.
+                MoonGardenView(garden: entry.garden, moonHex: entry.moonHex, style: .single)
             }
         }
         .containerBackground(for: .widget) { Color(hex: "07080A") }

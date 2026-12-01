@@ -70,6 +70,31 @@ struct MoonGardenTests {
         #expect(a.plants.first == b.plants.first)
     }
 
+    // MARK: - The small widget's single plant
+
+    /// One plant the whole week grows: a seed, then about a stage every two
+    /// sessions, in flower from seven (roughly one a day).
+    @Test func theWeekGrowsOnePlant() {
+        func stage(_ count: Int) -> GardenPlant.Stage? {
+            MoonGarden.make(for: monday, sessions: (0..<count).map { session(0, 25, hour: $0) },
+                            attempts: 0, calendar: calendar).weekStage
+        }
+        #expect(stage(0) == nil)
+        #expect(stage(1) == .sprout)
+        #expect(stage(3) == .leaf)
+        #expect(stage(5) == .bud)
+        #expect(stage(7) == .flower)
+        #expect(stage(15) == .flower)
+    }
+
+    @Test func theSinglePlantTakesTheWeeksMainTone() {
+        let garden = MoonGarden.make(for: monday,
+                                     sessions: [session(0, 25, "D6A85C"), session(1, 25, "7C93E8"), session(2, 25, "D6A85C")],
+                                     attempts: 0, calendar: calendar)
+        #expect(garden.dominantHex == "D6A85C")
+        #expect(MoonGarden.empty(weekStart: monday).dominantHex == nil)
+    }
+
     // MARK: - The widget's copy
 
     private func freshDefaults() -> UserDefaults {

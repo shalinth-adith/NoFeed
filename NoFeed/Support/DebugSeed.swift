@@ -23,6 +23,7 @@
 #if DEBUG
 
 import CoreData
+import DeviceActivity
 import Foundation
 
 enum DebugSeed {
@@ -312,6 +313,15 @@ enum DebugSeed {
         }
 
         try? context.save()
+    }
+
+    /// `NoFeedShowCapacityBanner` — raise the "too many schedules and limits"
+    /// banner. The Simulator runs no DeviceActivity, so iOS can never refuse
+    /// a registration there; this is the only way to see the banner.
+    @MainActor
+    static func showCapacityBannerIfRequested() {
+        guard ProcessInfo.processInfo.arguments.contains("NoFeedShowCapacityBanner") else { return }
+        MonitoringCapacity.shared.report(DeviceActivityCenter.MonitoringError.excessiveActivities)
     }
 
     /// `NoFeedGrowGardenToday 2` — record that many finished 5-minute Work

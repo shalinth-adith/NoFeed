@@ -413,8 +413,10 @@ final class ScheduleStore {
         schedule.profileName = draft.profileName.isEmpty ? nil : draft.profileName
     }
 
+    private static let activityPrefix = "zenly.schedule."
+
     private func activityName(_ schedule: FocusSchedule) -> DeviceActivityName {
-        DeviceActivityName("zenly.schedule.\(schedule.id?.uuidString ?? UUID().uuidString)")
+        DeviceActivityName(Self.activityPrefix + (schedule.id?.uuidString ?? UUID().uuidString))
     }
 
     private func startMonitoring(_ schedule: FocusSchedule) {
@@ -499,6 +501,35 @@ final class ScheduleStore {
         for schedule in schedules where schedule.isEnabled {
             startMonitoring(schedule)
         }
+        stopOrphanedSchedules()
+    }
+
+    /// Stop every schedule monitor that no enabled schedule owns any more.
+    ///
+    /// `reactivateAll` only ever STARTS monitors. A schedule deleted or turned
+    /// off on another iCloud device arrives here as a row that is simply gone
+    /// or disabled, so its DeviceActivity monitor, its shield entry and its
+    /// start notifications stayed behind. The monitor went on blocking every
+    /// day, with no row left in the app to turn it off.
+    ///
+    /// Skipped when the store failed to open: the in-memory fallback holds no
+    /// schedules at all, and sweeping against it would stop every real one.
+    private func stopOrphanedSchedules() {
+        if case .unavailable = StoreHealth.shared.problem { return }
+        let owned = Set(schedules.filter(\.isEnabled).map { activityName($0).rawValue })
+        let orphans = center.knownActivities(withPrefix: Self.activityPrefix).subtracting(owned)
+        guard !orphans.isEmpty else { return }
+        for name in orphans {
+            print("[NoFeed] ScheduleStore: stopping orphaned \(name)")
+            center.stop(DeviceActivityName(name))
+            if let id = UUID(uuidString: String(name.dropFirst(Self.activityPrefix.count))) {
+                NotificationService.shared.cancelStartReminders(scheduleID: id)
+                NotificationService.shared.cancelStartAlerts(scheduleID: id)
+            }
+        }
+        // As in `stopMonitoring`: iOS sends no intervalDidEnd for a stopped
+        // monitor, so lift (or recompose) the shields now.
+        blocking.reconcile()
     }
 
     private func save() {
@@ -583,19 +614,41 @@ enum ScheduleCountdown {
 
 /// Per-occurrence guard so a window auto-starts at most once per day. Keyed by
 /// schedule id + calendar day in the shared App Group.
+/// Whether a schedule already auto-started its session today, so reopening
+/// NoFeed inside the window doesn't start it twice.
+///
+/// One key per schedule, holding the day it last started. It used to be one
+/// key per schedule PER DAY, never removed, and the App Group defaults that
+/// held them are loaded by every extension, the 6 MB Monitor included.
+/// Recording a start sweeps any of those old per-day keys away.
 enum ScheduleAutoStartLog {
-    static func didStart(_ id: UUID, on date: Date = Date()) -> Bool {
-        AppGroup.defaults.bool(forKey: key(id, date))
+    static func didStart(_ id: UUID, on date: Date = Date(),
+                         defaults: UserDefaults = AppGroup.defaults) -> Bool {
+        defaults.string(forKey: key(id)) == day(date)
     }
 
-    static func markStarted(_ id: UUID, on date: Date = Date()) {
-        AppGroup.defaults.set(true, forKey: key(id, date))
+    static func markStarted(_ id: UUID, on date: Date = Date(),
+                            defaults: UserDefaults = AppGroup.defaults) {
+        defaults.set(day(date), forKey: key(id))
+        pruneLegacyKeys(in: defaults)
     }
 
-    private static func key(_ id: UUID, _ date: Date) -> String {
+    /// Removes the old `autostart.<id>.<yyyy-MM-dd>` keys.
+    static func pruneLegacyKeys(in defaults: UserDefaults) {
+        for name in defaults.dictionaryRepresentation().keys
+        where name.hasPrefix(prefix) && name.split(separator: ".").count == 3 {
+            defaults.removeObject(forKey: name)
+        }
+    }
+
+    private static let prefix = "autostart."
+
+    private static func key(_ id: UUID) -> String { prefix + id.uuidString }
+
+    private static func day(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        return "autostart.\(id.uuidString).\(formatter.string(from: date))"
+        return formatter.string(from: date)
     }
 }

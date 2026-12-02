@@ -20911,6 +20911,40 @@
         }
       }
     },
+    "Too many schedules and limits" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu viele Zeitpläne und Limits"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demasiados horarios y límites"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop de plannings et de limites"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スケジュールと制限が多すぎます"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agendas e limites demais"
+          }
+        }
+      }
+    },
     "Try a shorter one — %lld min" : {
       "localizations" : {
         "de" : {
@@ -24022,6 +24056,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O iCloud não está disponível neste iPhone."
+          }
+        }
+      }
+    },
+    "iOS runs up to 20 schedules, limits and places at once, so the last one you turned on isn’t running. Turn another off, then turn this one off and on again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS führt höchstens 20 Zeitpläne, Limits und Orte gleichzeitig aus, deshalb läuft der zuletzt aktivierte nicht. Schalte einen anderen aus und diesen dann aus und wieder ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS ejecuta hasta 20 horarios, límites y lugares a la vez, así que el último que activaste no está funcionando. Desactiva otro y luego desactiva y vuelve a activar este."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS exécute au plus 20 plannings, limites et lieux à la fois : le dernier que vous avez activé ne fonctionne donc pas. Désactivez-en un autre, puis désactivez et réactivez celui-ci."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOSが同時に実行できるスケジュール・制限・場所は20件までのため、最後にオンにしたものは動いていません。ほかのものを1つオフにしてから、これをオフにしてもう一度オンにしてください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O iOS executa até 20 agendas, limites e lugares ao mesmo tempo, então o último que você ativou não está funcionando. Desative outro e depois desative e ative este de novo."
           }
         }
       }

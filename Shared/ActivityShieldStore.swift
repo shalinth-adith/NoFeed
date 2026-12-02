@@ -229,6 +229,12 @@ enum ActivityShieldStore {
         return false
     }
 
+    /// The activities with a stored entry whose name starts with `prefix`.
+    /// `set` always writes the block map, so its keys are every entry.
+    static func activities(withPrefix prefix: String) -> [String] {
+        map(blockKey).keys.filter { $0.hasPrefix(prefix) }
+    }
+
     static func remove(for activity: String) {
         var blockMap = map(blockKey); blockMap[activity] = nil; save(blockMap, blockKey)
         var allowMap = map(allowKey); allowMap[activity] = nil; save(allowMap, allowKey)

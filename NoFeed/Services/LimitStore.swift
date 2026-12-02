@@ -90,6 +90,7 @@ final class LimitStore {
         do {
             try center.startMonitoring(name, during: schedule, events: [.limitReached: event])
         } catch {
+            MonitoringCapacity.shared.report(error)
             print("[NoFeed] startMonitoring (limit) failed for \(name.rawValue): \(error)")
         }
     }

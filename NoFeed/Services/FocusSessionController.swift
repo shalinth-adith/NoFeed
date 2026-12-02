@@ -79,6 +79,12 @@ final class FocusSessionController {
         // Live Activity buttons run in this process but have no view hierarchy
         // to reach through — they call in here instead.
         SessionControlRequest.handler = { [weak self] action in
+            // The button can relaunch NoFeed in the background after iOS
+            // killed it mid-pause. This controller is then brand new and idle
+            // (`restoreIfNeeded` otherwise waits for the first `.active`), so
+            // `resume()` found nothing held and the press was lost. Restoring
+            // is a no-op when a session is already loaded.
+            self?.restoreIfNeeded()
             switch action {
             case .resume: self?.resume()
             case .again:  self?.repeatLastSession()

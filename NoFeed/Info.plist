@@ -40,6 +40,8 @@
 	<string>To block a saved place's apps as you arrive, even with NoFeed closed, iOS needs Always. Your location stays on your iPhone and is never stored or sent.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>NoFeed uses where you are only to notice when you reach a place you saved, so it can block that place's apps. Your location stays on your iPhone.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>NoFeed saves the card you share to your photos. It never reads your photo library.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

@@ -57,7 +57,9 @@ targets:
     deploymentTarget: "10.0"
     sources:
       - path: NoFeedWatch
+        excludes: ["**/.claude/**"]
       - path: NoFeedWatchShared
+        excludes: ["**/.claude/**"]
       - path: Shared/WatchPayload.swift
       - path: Shared/Localizable.xcstrings
     dependencies:
@@ -90,7 +92,9 @@ targets:
     deploymentTarget: "10.0"
     sources:
       - path: NoFeedWatchWidget
+        excludes: ["**/.claude/**"]
       - path: NoFeedWatchShared
+        excludes: ["**/.claude/**"]
       - path: Shared/WatchPayload.swift
       - path: Shared/Localizable.xcstrings
     entitlements:
@@ -119,8 +123,13 @@ targets:
     type: application
     platform: iOS
     sources:
+      # Every folder source excludes .claude/: Claude Code hooks write a
+      # command log into whatever folder a shell changes into, and one of
+      # those shipped inside NoFeed.app from June to December 2026.
       - path: NoFeed
+        excludes: ["**/.claude/**"]
       - path: Shared
+        excludes: ["**/.claude/**"]
     dependencies:
       - target: NoFeedMonitor
       - target: NoFeedShield
@@ -172,6 +181,10 @@ targets:
         # Translations: NoFeed/InfoPlist.xcstrings.
         NSLocationWhenInUseUsageDescription: "NoFeed uses where you are only to notice when you reach a place you saved, so it can block that place's apps. Your location stays on your iPhone."
         NSLocationAlwaysAndWhenInUseUsageDescription: "To block a saved place's apps as you arrive, even with NoFeed closed, iOS needs Always. Your location stays on your iPhone and is never stored or sent."
+        # "Save Image" for the share cards (session, garden, recap, challenge).
+        # Without it iOS leaves Save Image out of the share sheet. Add-only:
+        # NoFeed never reads the photo library. Translations: InfoPlist.xcstrings.
+        NSPhotoLibraryAddUsageDescription: "NoFeed saves the card you share to your photos. It never reads your photo library."
         UIBackgroundModes:
           - processing
           - fetch
@@ -207,7 +220,22 @@ targets:
     platform: iOS
     sources:
       - path: NoFeedMonitor
-      - path: Shared
+        excludes: ["**/.claude/**"]
+      - path: Shared/Localizable.xcstrings
+      # Only what the monitor runs: the reconcile stack, locks, the pass and
+      # daily limits. It used to compile all of Shared/, which linked SwiftUI,
+      # AppIntents, ActivityKit and UIKit into a process that iOS kills,
+      # silently, past about 6 MB. A killed monitor changes no shield at a
+      # schedule's start or end. Add a file here only if the monitor needs it.
+      - path: Shared/AppGroup.swift
+      - path: Shared/ActivityShieldStore.swift
+      - path: Shared/SelectionCodec.swift
+      - path: Shared/ShieldReconciler.swift
+      - path: Shared/ShieldApplier.swift
+      - path: Shared/LockedSession.swift
+      - path: Shared/UnlockWindow.swift
+      - path: Shared/UnlockActivity.swift
+      - path: Shared/AppLimit.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: me.adithyan.shalinth.Zenly.ZenlyMonitor
@@ -238,6 +266,7 @@ targets:
     platform: iOS
     sources:
       - path: NoFeedShield
+        excludes: ["**/.claude/**"]
       - path: Shared/Localizable.xcstrings
       - path: Shared/AppGroup.swift
       - path: Shared/DistractionLog.swift
@@ -286,6 +315,7 @@ targets:
     platform: iOS
     sources:
       - path: NoFeedShieldAction
+        excludes: ["**/.claude/**"]
       - path: Shared/Localizable.xcstrings
       # Counts the attempt, and grants the timed pass when the second button is
       # pressed. Deliberately still NOT the whole reconcile stack: granting a
@@ -338,6 +368,7 @@ targets:
     platform: iOS
     sources:
       - path: NoFeedWidget
+        excludes: ["**/.claude/**"]
       - path: Shared/Localizable.xcstrings
       - path: Shared/AppGroup.swift
       - path: Shared/StatsSnapshot.swift
@@ -383,6 +414,7 @@ targets:
     platform: iOS
     sources:
       - path: NoFeedTests
+        excludes: ["**/.claude/**"]
     dependencies:
       - target: NoFeed
     settings:
@@ -395,6 +427,7 @@ targets:
     platform: iOS
     sources:
       - path: NoFeedUITests
+        excludes: ["**/.claude/**"]
     dependencies:
       - target: NoFeed
     settings:

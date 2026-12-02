@@ -339,11 +339,7 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             if total < 0 { total += 24 * 60; dayShift = -1 }
             let rHour = total / 60, rMinute = total % 60
 
-            for weekday in weekdays {
-                var w = weekday + dayShift
-                if w < 1 { w += 7 }
-                if w > 7 { w -= 7 }
-
+            for slot in Self.slots(for: weekdays) {
                 let content = UNMutableNotificationContent()
                 content.title = String(localized: "Focus starting soon")
                 content.body = String(localized: "\(title) begins in \(lead) minutes.")
@@ -351,19 +347,25 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
                 content.interruptionLevel = .timeSensitive
 
                 var components = DateComponents()
-                components.weekday = w
+                if let weekday = slot {
+                    var w = weekday + dayShift
+                    if w < 1 { w += 7 }
+                    if w > 7 { w -= 7 }
+                    components.weekday = w
+                }
                 components.hour = rHour
                 components.minute = rMinute
                 let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
-                center.add(UNNotificationRequest(identifier: reminderID(scheduleID, weekday, lead),
+                center.add(UNNotificationRequest(identifier: reminderID(scheduleID, slot ?? 0, lead),
                                                  content: content, trigger: trigger))
             }
         }
     }
 
     func cancelStartReminders(scheduleID: UUID) {
+        // 0 is the single daily slot an every-day schedule uses.
         var ids = Self.reminderLeads.flatMap { lead in
-            (1...7).map { reminderID(scheduleID, $0, lead) }
+            (0...7).map { reminderID(scheduleID, $0, lead) }
         }
         // Also clear any pre-existing reminders saved under the legacy (lead-less) id.
         ids.append(contentsOf: (1...7).map { "zenly.schedule.\(scheduleID.uuidString).reminder.\($0)" })
@@ -378,7 +380,7 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         cancelStartAlerts(scheduleID: scheduleID)
         guard !weekdays.isEmpty else { return }
 
-        for weekday in weekdays {
+        for slot in Self.slots(for: weekdays) {
             let content = UNMutableNotificationContent()
             content.title = String(localized: "Focus block starting")
             content.body = String(localized: "\(title) is starting now — open NoFeed to begin.")
@@ -386,18 +388,29 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             content.interruptionLevel = .timeSensitive
 
             var components = DateComponents()
-            components.weekday = weekday
+            components.weekday = slot
             components.hour = startHour
             components.minute = startMinute
             let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
-            center.add(UNNotificationRequest(identifier: startID(scheduleID, weekday),
+            center.add(UNNotificationRequest(identifier: startID(scheduleID, slot ?? 0),
                                              content: content, trigger: trigger))
         }
     }
 
     func cancelStartAlerts(scheduleID: UUID) {
-        let ids = (1...7).map { startID(scheduleID, $0) }
+        let ids = (0...7).map { startID(scheduleID, $0) }
         center.removePendingNotificationRequests(withIdentifiers: ids)
+    }
+
+    /// The weekdays to schedule one repeating notification each for, or a
+    /// single `nil` (no weekday: every day) when all seven are selected.
+    ///
+    /// iOS keeps at most 64 pending notifications and silently drops the rest.
+    /// An every-day schedule used to queue seven per lead plus seven start
+    /// alerts, 21 in all, so three of them, with the recap and reminders,
+    /// overflowed. A daily trigger does the same job with one.
+    static func slots(for weekdays: Set<Int>) -> [Int?] {
+        weekdays.count >= 7 ? [nil] : weekdays.sorted().map { Optional($0) }
     }
 
     private func reminderID(_ scheduleID: UUID, _ weekday: Int, _ lead: Int) -> String {

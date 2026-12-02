@@ -35,7 +35,15 @@ struct NoFeedApp: App {
             // A friend's SharePlay invitation can arrive at any time.
             FocusTogether.shared.startListening()
             // The Watch can ask to start or end a session while NoFeed is in
-            // the background; the link has to be up to hear it.
+            // the background; the link has to be up to hear it, and so do the
+            // handlers. They used to be set in the root view's `.task`, but a
+            // Watch message wakes NoFeed in the background with no scene, so
+            // no view ever ran and the command was dropped without a word.
+            // The stores are reference types created with this struct, so a
+            // copy of it reaches the same instances the views will use.
+            let app = self
+            WatchLink.shared.currentState = { app.watchState() }
+            WatchLink.shared.perform = { command in app.performWatchCommand(command) }
             WatchLink.shared.activate()
         }
         #if DEBUG
@@ -52,6 +60,7 @@ struct NoFeedApp: App {
             DebugSeed.clearSchedulesIfRequested()
             DebugSeed.seedDemoHistoryIfRequested()
             DebugSeed.growGardenTodayIfRequested()
+            DebugSeed.showCapacityBannerIfRequested()
             DebugSeed.seedManyProfilesIfRequested()
             // Stored-property initializers run before this body, so `profiles`
             // has already fetched by the time the seed inserts anything. The
@@ -167,8 +176,6 @@ struct NoFeedApp: App {
                 FocusTogether.shared.startLocalSession = { minutes in
                     startTogetherSession(minutes: minutes)
                 }
-                WatchLink.shared.currentState = { watchState() }
-                WatchLink.shared.perform = { command in performWatchCommand(command) }
                 WatchLink.shared.push()
             }
             // Keep the Watch's copy current. Pushes only when something the
@@ -260,6 +267,11 @@ struct NoFeedApp: App {
     /// buttons would: the same start path as Siri and the widget, and the same
     /// end as the hold (the Watch did the hold).
     private func performWatchCommand(_ command: WatchCommand) {
+        // A background launch has not restored a session iOS killed: the
+        // controller is idle until the first `.active`. Restore first, or
+        // "end" finds nothing to end and "start" starts a second session
+        // over the one still enforcing.
+        session.restoreIfNeeded()
         switch command {
         case .start(let profileID):
             guard session.phase == .idle else { return }

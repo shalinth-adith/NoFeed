@@ -15,7 +15,7 @@ let ink    = NSColor(srgbRed: 0xE7/255, green: 0xE8/255, blue: 0xEC/255, alpha: 
 let quiet  = ink.withAlphaComponent(0.55)
 let accent = NSColor(srgbRed: 0x7C/255, green: 0x93/255, blue: 0xE8/255, alpha: 1)   // Work periwinkle
 
-enum Kind { case phone(String), doors, type }
+enum Kind { case phone(String), doors, phoneAndWatch(String, String), type }
 struct Shot { let file: String; let kind: Kind; let caption: [String] }
 
 // Slide 1 should show the most in a thumbnail. iOS's own app picker can't be
@@ -26,14 +26,21 @@ struct Shot { let file: String; let kind: Kind; let caption: [String] }
 let doorApps = ["Instagram", "YouTube", "X", "TikTok"]
 let firstKind: Kind = FileManager.default.fileExists(atPath: "raw/01-picker.png") ? .phone("01-picker.png") : .doors
 
+// 2.4's features (garden, Watch, score) come straight after the hero, so
+// the first three screenshots, the ones a search result shows, carry the
+// update. App Store Connect takes up to ten.
 let shots: [Shot] = [
-  .init(file: "1-apps",      kind: firstKind,                 caption: ["Block the apps", "that eat your day"]),
-  .init(file: "2-door",      kind: .phone("01-block.png"),    caption: ["A pause,", "not a lecture."]),
-  .init(file: "3-holds",     kind: .phone("02-lock.png"),     caption: ["It holds.", "Even if you force-quit."]),
-  .init(file: "4-profiles",  kind: .phone("03-profiles.png"), caption: ["One tap.", "Work, Study, Gym."]),
-  .init(file: "5-schedule",  kind: .phone("04-schedule.png"), caption: ["Your mornings,", "protected automatically"]),
-  .init(file: "6-streaks",   kind: .phone("05-history.png"),  caption: ["Streaks you earn.", "Progress you can see."]),
-  .init(file: "7-privacy",   kind: .type,                     caption: ["No account.", "No tracking.", "Nothing leaves", "your phone."]),
+  .init(file: "01-apps",     kind: firstKind,                 caption: ["Block the apps", "that eat your day"]),
+  .init(file: "02-garden",   kind: .phone("06-garden.png"),   caption: ["Every session", "grows your garden"]),
+  .init(file: "03-watch",    kind: .phoneAndWatch("08-watch-phone.png", "08-watch.png"),
+                                                              caption: ["Start it", "from your wrist."]),
+  .init(file: "04-door",     kind: .phone("01-block.png"),    caption: ["A pause,", "not a lecture."]),
+  .init(file: "05-holds",    kind: .phone("02-lock.png"),     caption: ["It holds.", "Even if you force-quit."]),
+  .init(file: "06-score",    kind: .phone("07-score.png"),    caption: ["Know your focus.", "Beat your week."]),
+  .init(file: "07-profiles", kind: .phone("03-profiles.png"), caption: ["One tap.", "Work, Study, Gym."]),
+  .init(file: "08-schedule", kind: .phone("04-schedule.png"), caption: ["Your mornings,", "protected automatically"]),
+  .init(file: "09-widgets",  kind: .phone("09-widgets.png"),  caption: ["Your garden and streak,", "right on your Home Screen"]),
+  .init(file: "10-privacy",  kind: .type,                     caption: ["No account.", "No tracking.", "Nothing leaves", "your phone."]),
 ]
 
 // Device geometry: the screen keeps the capture's exact aspect.
@@ -113,6 +120,45 @@ func drawPhone(_ screenshot: NSImage, scale k: CGFloat = 1, left: CGFloat? = nil
   NSGraphicsContext.restoreGraphicsState()
 }
 
+/// An Apple Watch drawn around a real Watch capture: body, Digital Crown and
+/// side button, with the screen cropped below the status row (the Simulator
+/// Watch's clock can't be set to the iPhone's 9:41, and it shows a
+/// "disconnected" icon no real Watch would).
+func drawWatch(_ capture: NSImage, left: CGFloat, top: CGFloat, screenWidth sw: CGFloat) {
+  guard let cg = capture.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+  let statusRows = Int(Double(cg.height) * 0.165)
+  let content = cg.cropping(to: CGRect(x: 0, y: statusRows, width: cg.width, height: cg.height - statusRows))!
+  // Black above the content, where the status row was: a real Watch keeps
+  // that margin, and without it the title meets the screen's curve.
+  let topPad = sw * 0.07
+  let sh = sw * CGFloat(content.height) / CGFloat(content.width) + topPad
+  let b: CGFloat = sw * 0.075
+  let outer = NSRect(x: left, y: flip(top, sh + b * 2), width: sw + b * 2, height: sh + b * 2)
+  let screen = outer.insetBy(dx: b, dy: b)
+  let ro = sw * 0.30, rs = ro - b
+  // Crown and button first, so the body's shadow falls over their joins.
+  let body = NSColor(srgbRed: 0x1B/255, green: 0x1D/255, blue: 0x22/255, alpha: 1)
+  body.setFill()
+  let crown = NSRect(x: outer.maxX - 6, y: outer.maxY - outer.height * 0.34, width: sw * 0.07, height: outer.height * 0.15)
+  NSBezierPath(roundedRect: crown, xRadius: 10, yRadius: 10).fill()
+  let side = NSRect(x: outer.maxX - 6, y: outer.maxY - outer.height * 0.62, width: sw * 0.04, height: outer.height * 0.2)
+  NSBezierPath(roundedRect: side, xRadius: 8, yRadius: 8).fill()
+  NSGraphicsContext.saveGraphicsState()
+  let shadow = NSShadow(); shadow.shadowColor = NSColor.black.withAlphaComponent(0.75)
+  shadow.shadowBlurRadius = 70; shadow.shadowOffset = NSSize(width: 0, height: -26); shadow.set()
+  body.setFill(); NSBezierPath(roundedRect: outer, xRadius: ro, yRadius: ro).fill()
+  NSGraphicsContext.restoreGraphicsState()
+  NSColor.white.withAlphaComponent(0.10).setStroke()
+  let edge = NSBezierPath(roundedRect: outer.insetBy(dx: 1, dy: 1), xRadius: ro - 1, yRadius: ro - 1)
+  edge.lineWidth = 2; edge.stroke()
+  NSGraphicsContext.saveGraphicsState()
+  NSColor.black.setFill(); NSBezierPath(roundedRect: screen, xRadius: rs, yRadius: rs).fill()
+  NSBezierPath(roundedRect: screen, xRadius: rs, yRadius: rs).addClip()
+  NSGraphicsContext.current?.cgContext.draw(content, in: NSRect(x: screen.minX, y: screen.minY,
+                                                               width: screen.width, height: screen.height - topPad))
+  NSGraphicsContext.restoreGraphicsState()
+}
+
 let fm = FileManager.default
 try? fm.createDirectory(atPath: "final", withIntermediateDirectories: true)
 
@@ -175,6 +221,14 @@ for shot in shots {
         drawDoorCard(doorTitle(app), x: 560 + CGFloat(i % 2) * 40, top: top, width: 660)
         top += 330
       }
+    case .phoneAndWatch(let phoneRaw, let watchRaw):
+      // The same session on both, captured together, so the times agree.
+      drawGround(liftCentreY: phoneTop + Oh / 2)
+      drawLines(shot.caption, top: 200, size: 104, weight: .semibold, colors: [ink, quiet])
+      guard let phone = NSImage(contentsOfFile: "raw/\(phoneRaw)"),
+            let watch = NSImage(contentsOfFile: "raw/\(watchRaw)") else { fatalError("missing \(phoneRaw) / \(watchRaw)") }
+      drawPhone(phone, scale: 0.8, left: 70)
+      drawWatch(watch, left: 640, top: 1460, screenWidth: 520)
     case .type:
       // Type only. The app icon, then the promise in four short lines.
       drawGround(liftCentreY: H * 0.45)

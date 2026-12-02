@@ -9,16 +9,38 @@
 
 import SwiftUI
 
+/// The app's long-lived stores, each created exactly once.
+///
+/// `@State` may evaluate its initial value more than once, and a copy of the
+/// App struct taken before SwiftUI installs its storage (the Watch handlers
+/// set up in `init`) evaluates it on every read. With the initializers
+/// written inline, every Watch push built a fresh `FocusSessionController`,
+/// whose `init` re-pointed `FocusSessionController.current` and the Live
+/// Activity handler at an object freed a moment later: the Watch saw "idle"
+/// mid-session and the Live Activity buttons stopped working. Pointing each
+/// `@State` at one static instance makes every evaluation the same object.
+@MainActor
+enum AppStores {
+    static let authorization = AuthorizationService()
+    static let profiles = ProfileStore()
+    static let schedules = ScheduleStore()
+    static let session = FocusSessionController()
+    static let analytics = AnalyticsService()
+    static let achievements = AchievementService()
+    static let challenges = ChallengeService()
+    static let limits = LimitStore()
+}
+
 @main
 struct NoFeedApp: App {
-    @State private var authorization = AuthorizationService()
-    @State private var profiles = ProfileStore()
-    @State private var schedules = ScheduleStore()
-    @State private var session = FocusSessionController()
-    @State private var analytics = AnalyticsService()
-    @State private var achievements = AchievementService()
-    @State private var challenges = ChallengeService()
-    @State private var limits = LimitStore()
+    @State private var authorization = AppStores.authorization
+    @State private var profiles = AppStores.profiles
+    @State private var schedules = AppStores.schedules
+    @State private var session = AppStores.session
+    @State private var analytics = AppStores.analytics
+    @State private var achievements = AppStores.achievements
+    @State private var challenges = AppStores.challenges
+    @State private var limits = AppStores.limits
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -59,6 +81,7 @@ struct NoFeedApp: App {
             DebugSeed.clearHistoryIfRequested()
             DebugSeed.clearSchedulesIfRequested()
             DebugSeed.seedDemoHistoryIfRequested()
+            DebugSeed.seedGardenWeekIfRequested()
             DebugSeed.growGardenTodayIfRequested()
             DebugSeed.showCapacityBannerIfRequested()
             DebugSeed.seedManyProfilesIfRequested()

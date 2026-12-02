@@ -315,6 +315,43 @@ enum DebugSeed {
         try? context.save()
     }
 
+    /// `NoFeedSeedGardenWeek 1,2,4` — add that many extra 5-minute sessions to
+    /// each past day of this week, in order from the week's first day, so the
+    /// Moon Garden shows its stages (a plant's stage is its day's session
+    /// count). For App Store art; pairs with `NoFeedSeedDemoHistory`, which
+    /// gives each day one. Each day keeps its demo profile's tone.
+    @MainActor
+    static func seedGardenWeekIfRequested(
+        context: NSManagedObjectContext = PersistenceController.shared.container.viewContext
+    ) {
+        guard let raw = argument(after: "NoFeedSeedGardenWeek") else { return }
+        let extras = raw.split(separator: ",").compactMap { Int($0) }
+        let calendar = Calendar.current
+        guard let weekStart = calendar.dateInterval(of: .weekOfYear, for: Date())?.start else { return }
+        let profiles = ["Work", "Study", "Gym", "Work", "Work", "Study", "Sleep"]
+        for (offset, count) in extras.enumerated() where count > 0 {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: weekStart),
+                  day < calendar.startOfDay(for: Date()) else { continue }
+            for i in 0..<count {
+                let started = day.addingTimeInterval(TimeInterval(14 * 3600 + i * 900))
+                let session = FocusSession(context: context)
+                session.id = UUID()
+                session.profileName = profiles[offset % profiles.count]
+                session.plannedMinutes = 5
+                session.completedMinutes = 5
+                session.kind = "focus"
+                session.wasCompleted = true
+                session.endedEarly = false
+                session.startedAt = started
+                session.endedAt = started.addingTimeInterval(5 * 60)
+                session.note = wantsPlainNotes ? "Short focus" : "\(demoMarker) · Garden"
+            }
+        }
+        try? context.save()
+        WidgetRefresh.sessionChanged(history: SessionHistory(context: context))
+        print("[NoFeed] DebugSeed.seedGardenWeek: \(extras)")
+    }
+
     /// `NoFeedShowCapacityBanner` — raise the "too many schedules and limits"
     /// banner. The Simulator runs no DeviceActivity, so iOS can never refuse
     /// a registration there; this is the only way to see the banner.
@@ -347,7 +384,7 @@ enum DebugSeed {
             session.endedEarly = false
             session.startedAt = ended.addingTimeInterval(-5 * 60)
             session.endedAt = ended
-            session.note = "\(demoMarker) · Garden"
+            session.note = wantsPlainNotes ? "Garden" : "\(demoMarker) · Garden"
         }
         try? context.save()
         WidgetRefresh.sessionChanged(history: SessionHistory(context: context))

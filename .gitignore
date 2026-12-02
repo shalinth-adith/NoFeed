@@ -68,3 +68,7 @@ verification-screenshots/
 
 # Stray Claude Code logs that land inside source dirs
 **/.claude/logs/
+
+# Regenerable App Store art (docs/marketing/appstore/README.md says how)
+docs/marketing/appstore/final/header/
+docs/marketing/appstore/final/6.3/

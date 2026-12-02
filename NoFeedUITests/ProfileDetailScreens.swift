@@ -284,8 +284,11 @@ final class ProfileDetailScreens: XCTestCase {
     }
 
     private func scrollTo(_ app: XCUIApplication, _ element: XCUIElement, tries: Int = 8) {
+        // Hittable, not just existing: a row can exist underneath the floating
+        // tab bar, and a tap there lands on the bar instead. Under load (a full
+        // run beside an archive build) that turned into a flaky failure.
         var attempts = 0
-        while !element.exists && attempts < tries {
+        while !(element.exists && element.isHittable) && attempts < tries {
             app.swipeUp()
             attempts += 1
         }

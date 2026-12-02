@@ -5,7 +5,7 @@ reviewer sent looking for something that does not exist is how both previous
 rejections started. Update this file in the same commit as any change to the
 onboarding, the tab names, or the blocking flow.
 
-Everything below is checked against version 2.3 (1).
+Everything below is checked against version 2.3 (4).
 
 ---
 
@@ -107,9 +107,13 @@ never synced, since they only work on the device that chose them.
 ### Apple Watch
 
 NoFeed's Watch app lists the profiles and starts one on the iPhone, shows the
-running session's countdown, and ends it with a hold (a minute for strict
-profiles). It needs the iPhone: Screen Time blocking happens only there. Open
-NoFeed on the iPhone once so the Watch receives the profiles.
+running session's countdown in a ring, and ends it with **Hold to end** (a
+minute for strict profiles). It needs the iPhone: Screen Time blocking happens
+only there. Open NoFeed on the iPhone once so the Watch receives the profiles.
+
+There is also a **NoFeed** complication for the watch face (long-press the
+face › Edit › Complications). During a session it shows the countdown; at
+other times it shows today's plant, which grows with each session that day.
 
 ### The four tabs
 

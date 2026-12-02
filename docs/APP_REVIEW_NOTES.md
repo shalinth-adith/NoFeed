@@ -5,7 +5,7 @@ reviewer sent looking for something that does not exist is how both previous
 rejections started. Update this file in the same commit as any change to the
 onboarding, the tab names, or the blocking flow.
 
-Everything below is checked against version 2.3 (4).
+Everything below is checked against version 2.4 (4).
 
 ---
 

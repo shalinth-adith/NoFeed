@@ -4,6 +4,8 @@ An iPhone app that blocks distracting apps and websites while you focus. Built i
 SwiftUI on Apple's Screen Time frameworks (FamilyControls, ManagedSettings,
 DeviceActivity). No account, no server: everything stays on the device.
 
+**Live on the App Store:** [NoFeed](https://apps.apple.com/us/app/nofeed/id6781226387)
+
 **Current version:** 2.3, in TestFlight.
 
 ## What it does

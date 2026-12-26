@@ -2,9 +2,10 @@
 //  YearWrapView.swift
 //  NoFeed
 //
-//  The Year End Wrap, full screen. The app plays card 1 (NoFeed's year) itself,
-//  then hands the screen to the NoFeedReport extension for cards 2–9, which are
-//  Screen Time and so can only be drawn there. See Shared/YearWrap.
+//  The Year End Wrap, full screen, played like an Instagram Story. The app owns
+//  the whole Story (clock, bars, taps, music, closing at the end) and draws card
+//  1 itself; cards 2–9 are Screen Time, so for each one it asks the NoFeedReport
+//  extension to draw that card into the frame. See Shared/YearWrap.
 //
 //  Before it opens, card 1's numbers are left in the App Group so the extension's
 //  last card can quote them. That is the only direction anything travels.
@@ -19,71 +20,106 @@ struct YearWrapView: View {
     @Environment(AuthorizationService.self) private var authorization
     @Environment(\.dismiss) private var dismiss
 
-    /// DEBUG only: plays cards 2–9 from demo data, because Simulator has no
+    /// DEBUG only: draws cards 2–9 from demo data, because Simulator has no
     /// Screen Time and the real extension draws nothing there.
-    var demoScreenTime: WrapScreenTime?
+    var demoScreenTime: WrapScreenTime? = Self.simulatorScreenTime
     /// DEBUG only: stands card 1 up at a given tier without seeding a year of sessions.
     var demoFocus: WrapFocusYear?
 
+    /// DEBUG runs that bypass Screen Time (UI tests, Simulator) get demo data
+    /// on every path into the Wrap, so Home → Wrap → Home can be exercised.
+    private static var simulatorScreenTime: WrapScreenTime? {
+        #if DEBUG
+        guard ProcessInfo.processInfo.arguments.contains("NoFeedUITestBypassScreenTime") else { return nil }
+        return DebugSeed.demoWrapScreenTime(year: WrapSeason.year(for: Date()))
+        #else
+        return nil
+        #endif
+    }
+
     @State private var focus: WrapFocusYear?
-    @State private var showingScreenTime = false
+    @State private var music = WrapMusic()
+    @State private var closing = false
 
     private let year = WrapSeason.year(for: Date())
     private var tone: Color { Color(hex: focus?.accentHex ?? WrapPalette.defaultTone) }
+
+    /// Without Screen Time access there is nothing for cards 2–9 to show: the
+    /// Story is card 1 and one card asking for access.
+    private var durations: [Double] {
+        demoScreenTime != nil || authorization.isAuthorized ? WrapTiming.cards : [WrapTiming.cards[0], 10]
+    }
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
             WrapPalette.ground.ignoresSafeArea()
 
             if let focus {
-                if showingScreenTime {
-                    screenTime(focus)
-                        .transition(.opacity)
-                } else {
-                    WrapStoryPlayer(totalCards: WrapTiming.totalCards, first: 0,
-                                    durations: [WrapTiming.focusYear], tone: tone,
-                                    onFinish: { withAnimation(.easeInOut(duration: 0.5)) { showingScreenTime = true } }) { _ in
-                        AnyView(WrapFocusYearCard(focus: focus, tone: tone))
-                    }
-                    .transition(.opacity)
+                WrapStoryPlayer(totalCards: durations.count, durations: durations, tone: tone,
+                                onFinish: close, onClose: close,
+                                onCard: { music.play(card: $0) },
+                                onRunning: { music.setRunning($0) }) { index in
+                    card(index, focus: focus)
                 }
             }
 
-            Button {
-                dismiss()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(WrapPalette.soft(0.85))
-                    .frame(width: 44, height: 44)
+            HStack(spacing: 0) {
+                Button {
+                    music.toggleMute()
+                } label: {
+                    Image(systemName: music.muted ? "speaker.slash" : "speaker.wave.2")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(WrapPalette.soft(0.85))
+                        .contentTransition(.symbolEffect(.replace))
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(music.muted ? "Turn music on" : "Turn music off")
+                .accessibilityIdentifier("wrap-music")
+
+                Button(action: close) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(WrapPalette.soft(0.85))
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Close")
+                .accessibilityIdentifier("wrap-close")
             }
             .padding(.top, 18)
             .padding(.trailing, 8)
-            .accessibilityLabel("Close")
-            .accessibilityIdentifier("wrap-close")
         }
         .statusBarHidden()
         .preferredColorScheme(.dark)
         .onAppear(perform: prepare)
+        .onDisappear { music.stop() }
     }
 
-    @ViewBuilder
-    private func screenTime(_ focus: WrapFocusYear) -> some View {
+    private func card(_ index: Int, focus: WrapFocusYear) -> AnyView {
+        if index == 0 { return AnyView(WrapFocusYearCard(focus: focus, tone: tone)) }
         if let demoScreenTime {
-            WrapScreenTimeStory(data: demoScreenTime, focus: focus, tone: tone)
-        } else if authorization.isAuthorized {
-            DeviceActivityReport(.yearWrap, filter: .yearWrap(year))
-        } else {
-            WrapStoryPlayer(totalCards: 2, first: 1, durations: [10], tone: tone) { _ in
-                AnyView(WrapNeedsScreenTimeCard(tone: tone))
-            }
+            return AnyView(WrapScreenTimeCard(index: index, data: demoScreenTime, focus: focus, tone: tone))
         }
+        if authorization.isAuthorized {
+            return AnyView(DeviceActivityReport(.yearWrapCard(index), filter: .yearWrap(year))
+                .background(WrapPalette.ground))
+        }
+        return AnyView(WrapNeedsScreenTimeCard(tone: tone))
+    }
+
+    /// The last card ran out, the close button, or a swipe down: back to where
+    /// the Wrap was opened from.
+    private func close() {
+        guard !closing else { return }
+        closing = true
+        music.stop()
+        dismiss()
     }
 
     private func prepare() {
         guard focus == nil else { return }
         let built = demoFocus ?? analytics.focusYear(year, accentHex: profiles.activeProfile?.accentHex)
         WrapHandoff.save(built, defaults: AppGroup.defaults)
+        music.prepare(cards: durations.count)
         focus = built
     }
 }

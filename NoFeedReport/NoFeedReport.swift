@@ -2,7 +2,9 @@
 //  NoFeedReport.swift
 //  NoFeedReport (DeviceActivityReport extension)
 //
-//  Draws cards 2–9 of the Year End Wrap. This is the only place NoFeed can see
+//  Draws cards 2–9 of the Year End Wrap, one per context: the app's Story player
+//  asks for "card 4", shows it, and owns everything else (timing, taps, music,
+//  closing), because nothing can travel back from here to the app. This is the only place NoFeed can see
 //  how long each app was used: iOS gives Screen Time to this extension, runs it
 //  in a sandbox with no network and no way to write anything out, and shows what
 //  it draws inside the app's window. The app hosts the view but never receives
@@ -21,17 +23,35 @@ import SwiftUI
 @main
 struct NoFeedReport: DeviceActivityReportExtension {
     var body: some DeviceActivityReportScene {
-        YearWrapScene { data in
-            YearWrapReportView(data: data)
-        }
+        YearWrapScene(card: 1)
+        YearWrapScene(card: 2)
+        YearWrapScene(card: 3)
+        YearWrapScene(card: 4)
+        YearWrapScene(card: 5)
+        YearWrapScene(card: 6)
+        YearWrapScene(card: 7)
+        YearWrapScene(card: 8)
     }
 }
 
 struct YearWrapScene: DeviceActivityReportScene {
-    let context: DeviceActivityReport.Context = .yearWrap
+    let context: DeviceActivityReport.Context
     let content: (WrapScreenTime) -> YearWrapReportView
 
+    init(card: Int) {
+        context = .yearWrapCard(card)
+        content = { YearWrapReportView(card: card, data: $0) }
+    }
+
     func makeConfiguration(representing data: DeviceActivityResults<DeviceActivityData>) async -> WrapScreenTime {
+        // Eight cards ask for the same year within a minute: add it up once.
+        if let cached = await YearWrapCache.shared.recent() { return cached }
+        let tallied = await Self.tally(data)
+        await YearWrapCache.shared.store(tallied)
+        return tallied
+    }
+
+    private static func tally(_ data: DeviceActivityResults<DeviceActivityData>) async -> WrapScreenTime {
         struct Tally { var name: String; var token: ApplicationToken?; var seconds: TimeInterval; var pickups = 0 }
         var apps: [String: Tally] = [:]
         var days = Set<Date>()
@@ -67,14 +87,30 @@ struct YearWrapScene: DeviceActivityReportScene {
     }
 }
 
+/// The year's tally, kept for a few minutes in the extension's memory. iOS keeps
+/// the process alive while the app shows its views, so cards 3–9 reuse what
+/// card 2 added up instead of reading the whole year again on every tap.
+actor YearWrapCache {
+    static let shared = YearWrapCache()
+    private var value: (at: Date, data: WrapScreenTime)?
+
+    func recent() -> WrapScreenTime? {
+        guard let value, Date().timeIntervalSince(value.at) < 300 else { return nil }
+        return value.data
+    }
+
+    func store(_ data: WrapScreenTime) { value = (Date(), data) }
+}
+
 struct YearWrapReportView: View {
+    let card: Int
     let data: WrapScreenTime
 
     var body: some View {
         let focus = WrapHandoff.load(year: data.year, defaults: AppGroup.defaults)
-        WrapScreenTimeStory(data: data, focus: focus,
-                            tone: Color(hex: focus?.accentHex ?? WrapPalette.defaultTone),
-                            icon: Self.icon)
+        WrapScreenTimeCard(index: card, data: data, focus: focus,
+                           tone: Color(hex: focus?.accentHex ?? WrapPalette.defaultTone),
+                           icon: Self.icon)
     }
 
     /// The app's real icon, drawn by Screen Time from its token.

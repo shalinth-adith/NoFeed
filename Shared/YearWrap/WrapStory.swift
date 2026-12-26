@@ -4,10 +4,10 @@
 //
 //  The Story player and the pieces every Wrap card is drawn from.
 //
-//  The Wrap plays in two processes. The app plays card 1, then hands the screen
-//  to the NoFeedReport extension, which plays cards 2–9. Both use this player,
-//  with the same frame and the same progress bars (`first` says how many bars
-//  are already full), so the hand-off between them reads as one Story.
+//  The app plays the whole Story with this player: the clock, the bars, taps,
+//  holds, the music and closing at the end. Cards 2–9 are Screen Time, so each is
+//  drawn by the NoFeedReport extension into the space the player gives it; the
+//  extension cannot talk back, which is why the player has to live in the app.
 //
 //  It is always dark. A Wrap is a thing people screenshot and post, and it should
 //  look the same in every feed it lands in, whatever the phone's appearance.
@@ -27,26 +27,34 @@ enum WrapPalette {
 
 // MARK: - Player
 
+/// Plays cards like an Instagram Story: each runs for its duration, a tap on the
+/// left goes back, anywhere else forward, holding pauses, a swipe down closes,
+/// and the last card running out closes the Story.
 struct WrapStoryPlayer: View {
-    /// Bars drawn across the top: the whole Story, both processes.
     let totalCards: Int
-    /// How many of those belong to cards played before this player's first.
-    let first: Int
-    /// Seconds per card this player owns.
+    /// Seconds per card.
     let durations: [Double]
     let tone: Color
-    /// Called once when this player's last card has run out.
+    /// The last card ran out, or was tapped past.
     var onFinish: () -> Void = {}
+    /// Swiped down.
+    var onClose: () -> Void = {}
+    /// A card started from its beginning (first time, or replayed).
+    var onCard: (Int) -> Void = { _ in }
+    /// The clock stopped (a hold, VoiceOver) or started again.
+    var onRunning: (Bool) -> Void = { _ in }
     let card: (Int) -> AnyView
 
     // Only these change while a card plays, and only on a tap, a hold or a
     // card change: the card itself is never re-evaluated by the clock. The
     // progress bar reads the clock on its own (see `WrapProgressBars`).
     @State private var index = 0
+    @State private var replay = 0               // bumps when the current card restarts
     @State private var banked: Double = 0       // seconds this card ran before the current stretch
     @State private var runningSince: Date?      // nil while held, or under VoiceOver
     @State private var paused = false
     @State private var pressStarted: Date?
+    @State private var pull: CGFloat = 0        // how far a swipe down has pulled the card
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     private var duration: Double { durations[min(index, durations.count - 1)] }
@@ -60,38 +68,52 @@ struct WrapStoryPlayer: View {
                     .ignoresSafeArea()
 
                 card(index)
-                    .id(index)
+                    .id(Page(index: index, replay: replay))
                     .transition(.opacity.combined(with: .scale(scale: 0.985)))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // Cards 2–9 are a remote view from the extension, which would
+                    // swallow touches; the player takes every touch itself.
+                    .allowsHitTesting(false)
 
-                WrapProgressBars(total: totalCards, current: first + index, duration: duration,
+                WrapProgressBars(total: totalCards, current: index, duration: duration,
                                  banked: banked, runningSince: runningSince)
                     .padding(.horizontal, 12)
                     .padding(.top, 8)
             }
             .contentShape(Rectangle())
             .gesture(press(width: proxy.size.width))
+            .offset(y: pull)
+            .scaleEffect(1 - min(pull, 400) / 4000, anchor: .top)
         }
-        .task(id: Clock(index: index, stopped: paused || voiceOver)) { await run() }
+        .task(id: Clock(index: index, replay: replay, stopped: paused || voiceOver)) { await run() }
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: Text("Next card")) { go(to: index + 1) }
         .accessibilityAction(named: Text("Previous card")) { go(to: index - 1) }
+        .accessibilityAction(.escape) { onClose() }
     }
 
-    /// A short touch is a tap (left third back, the rest forward); holding pauses.
+    /// A short touch is a tap (left third back, the rest forward); holding
+    /// pauses; dragging down pulls the Story away and, far enough, closes it.
     private func press(width: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 0)
-            .onChanged { _ in
-                // onChanged fires on every finger move: touch state only once.
-                guard pressStarted == nil else { return }
-                pressStarted = Date()
-                paused = true
+            .onChanged { value in
+                if pressStarted == nil {
+                    pressStarted = Date()
+                    paused = true
+                }
+                let down = value.translation.height
+                if down > 12, down > abs(value.translation.width) { pull = down - 12 }
             }
             .onEnded { value in
                 let held = Date().timeIntervalSince(pressStarted ?? Date())
                 pressStarted = nil
+                if pull > 110 || value.predictedEndTranslation.height > 260 && pull > 30 {
+                    onClose()
+                    return
+                }
+                if pull > 0 { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { pull = 0 } }
                 paused = false
-                guard held < 0.25, abs(value.translation.width) < 30 else { return }
+                guard held < 0.25, abs(value.translation.width) < 30, abs(value.translation.height) < 30 else { return }
                 go(to: value.location.x < width / 3 ? index - 1 : index + 1)
             }
     }
@@ -105,13 +127,23 @@ struct WrapStoryPlayer: View {
         }
         banked = 0
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("NoFeedFrameMonitor") { print(String(format: "[card] -> %d at %.2f", first + max(0, next) + 1, CACurrentMediaTime())) }
+        if ProcessInfo.processInfo.arguments.contains("NoFeedFrameMonitor") { print(String(format: "[card] -> %d at %.2f", max(0, next) + 1, CACurrentMediaTime())) }
         #endif
-        withAnimation(.easeInOut(duration: 0.35)) { index = max(0, next) }
+        if next < 0 || next == index {
+            replay += 1          // back on the first card: start it over, like Stories
+        } else {
+            withAnimation(.easeInOut(duration: 0.35)) { index = next }
+        }
+    }
+
+    private struct Page: Hashable {
+        let index: Int
+        let replay: Int
     }
 
     private struct Clock: Hashable {
         let index: Int
+        let replay: Int
         let stopped: Bool
     }
 
@@ -125,7 +157,13 @@ struct WrapStoryPlayer: View {
             banked += Date().timeIntervalSince(since)
             runningSince = nil
         }
-        guard !paused, !voiceOver else { return }
+        let fresh = banked == 0
+        guard !paused, !voiceOver else {
+            if fresh { onCard(index) }
+            onRunning(false)
+            return
+        }
+        if fresh { onCard(index) } else { onRunning(true) }
         runningSince = Date()
         let left = max(0, duration - banked)
         try? await Task.sleep(for: .seconds(left))
@@ -203,15 +241,22 @@ struct WrapReveal: ViewModifier {
     let delay: Double
     @State private var shown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.wrapStill) private var still
 
     func body(content: Content) -> some View {
         content
-            .opacity(shown ? 1 : 0)
-            .offset(y: shown || reduceMotion ? 0 : 14)
+            .opacity(shown || still ? 1 : 0)
+            .offset(y: shown || still || reduceMotion ? 0 : 14)
             .onAppear {
+                guard !still else { return }
                 withAnimation(.easeOut(duration: 0.6).delay(reduceMotion ? 0 : delay)) { shown = true }
             }
     }
+}
+
+extension EnvironmentValues {
+    /// Draw the card already revealed: for a card repeated in the next slot.
+    @Entry var wrapStill = false
 }
 
 extension View {

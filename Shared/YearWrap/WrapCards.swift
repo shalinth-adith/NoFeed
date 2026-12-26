@@ -28,9 +28,10 @@ let wrapInitialIcon: WrapIcon = { app, size in AnyView(WrapInitialIcon(app: app,
 
 /// Seconds each card stays up. Card 3 reveals four rows, so it gets longer.
 enum WrapTiming {
-    static let focusYear = 8.0
-    static let screenTime = [4.0, 6.5, 6.0, 11.0, 6.0, 6.0, 6.5, 9.0]
-    static let totalCards = 9
+    /// Seconds on screen, card 1 to 9. scripts/wrap-music/compose.swift writes
+    /// each card's track to the same length; change one, change both.
+    static let cards = [8.0, 4.0, 6.5, 6.0, 11.0, 6.0, 6.0, 6.5, 9.0]
+    static var totalCards: Int { cards.count }
 }
 
 // MARK: - 1. NoFeed's year
@@ -915,34 +916,36 @@ enum WrapFootnote {
     }
 }
 
-// MARK: - Cards 2–9 as one Story
+// MARK: - Cards 2–9, one at a time
 
-/// What NoFeedReport plays: cards 2–9, or a single card saying there is not
-/// enough Screen Time yet. Also played by the app's DEBUG preview with demo data.
-struct WrapScreenTimeStory: View {
+/// Card `index` (1–8, i.e. cards 2–9) of the Story. The app's player asks the
+/// NoFeedReport extension for one card at a time and draws it in its own frame;
+/// the DEBUG preview draws the same view from demo data.
+///
+/// When Screen Time has too little to wrap, every one of these slots shows the
+/// same "not enough yet" card: the app cannot know (the numbers never leave the
+/// extension), so the first slot animates it in and the rest hold it still.
+struct WrapScreenTimeCard: View {
+    let index: Int
     let data: WrapScreenTime
     let focus: WrapFocusYear?
     let tone: Color
     var icon: WrapIcon = wrapInitialIcon
 
     var body: some View {
-        if data.hasEnough {
-            WrapStoryPlayer(totalCards: WrapTiming.totalCards, first: 1,
-                            durations: WrapTiming.screenTime, tone: tone) { index in
-                switch index {
-                case 0: AnyView(WrapOtherSideCard(tone: tone))
-                case 1: AnyView(WrapTopFiveCard(data: data, tone: tone, icon: icon))
-                case 2: AnyView(WrapNumberOneCard(data: data, tone: tone, icon: icon))
-                case 3: AnyView(WrapRoadmapCard(data: data, tone: tone))
-                case 4: AnyView(WrapPickupsCard(data: data, tone: tone, icon: icon))
-                case 5: AnyView(WrapAtAThirdCard(data: data, tone: tone, icon: icon))
-                case 6: AnyView(WrapDaysBackCard(data: data, tone: tone))
-                default: AnyView(WrapSummaryCard(data: data, focus: focus, year: data.year, tone: tone, icon: icon))
-                }
-            }
+        if !data.hasEnough {
+            WrapNotEnoughCard(year: data.year, tone: tone)
+                .environment(\.wrapStill, index > 1)
         } else {
-            WrapStoryPlayer(totalCards: 2, first: 1, durations: [8], tone: tone) { _ in
-                AnyView(WrapNotEnoughCard(year: data.year, tone: tone))
+            switch index {
+            case 1: WrapOtherSideCard(tone: tone)
+            case 2: WrapTopFiveCard(data: data, tone: tone, icon: icon)
+            case 3: WrapNumberOneCard(data: data, tone: tone, icon: icon)
+            case 4: WrapRoadmapCard(data: data, tone: tone)
+            case 5: WrapPickupsCard(data: data, tone: tone, icon: icon)
+            case 6: WrapAtAThirdCard(data: data, tone: tone, icon: icon)
+            case 7: WrapDaysBackCard(data: data, tone: tone)
+            default: WrapSummaryCard(data: data, focus: focus, year: data.year, tone: tone, icon: icon)
             }
         }
     }

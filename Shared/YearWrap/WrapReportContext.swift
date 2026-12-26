@@ -10,7 +10,11 @@ import DeviceActivity
 import SwiftUI
 
 extension DeviceActivityReport.Context {
-    static let yearWrap = Self("NoFeed Year Wrap")
+    /// One context per Screen Time card, so the app's player can ask for card
+    /// `index` (1–8, i.e. cards 2–9) by name. The extension answers all eight.
+    static func yearWrapCard(_ index: Int) -> Self { Self("NoFeed Year Wrap card \(index + 1)") }
+
+    static let yearWrapCards = (1...8).map(yearWrapCard)
 }
 
 extension DeviceActivityFilter {

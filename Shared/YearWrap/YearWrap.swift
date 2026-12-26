@@ -37,9 +37,11 @@ enum WrapSeason {
         return month < endMonth || (month == endMonth && day < endDay)
     }
 
-    /// The card on Home: 20 December to 15 January, the season people look back.
+    /// The card on Home: 20 December to 30 January, the season people look back.
+    /// The Wrap reminders run to the same day, so one never points at a card
+    /// that has already left Home.
     static func showsOnHome(_ date: Date = Date(), calendar: Calendar = .current) -> Bool {
-        inWindow(date, endMonth: 1, endDay: 16, calendar: calendar)
+        inWindow(date, endMonth: 1, endDay: 31, calendar: calendar)
     }
 
     /// The row on Insights stays longer, until the end of February. After that

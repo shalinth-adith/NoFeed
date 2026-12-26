@@ -31,8 +31,8 @@ struct YearWrapTests {
     @Test func homeShowsItFromTwentiethDecemberToFifteenthJanuary() {
         #expect(!WrapSeason.showsOnHome(date(2026, 12, 19), calendar: calendar))
         #expect(WrapSeason.showsOnHome(date(2026, 12, 20), calendar: calendar))
-        #expect(WrapSeason.showsOnHome(date(2027, 1, 15), calendar: calendar))
-        #expect(!WrapSeason.showsOnHome(date(2027, 1, 16), calendar: calendar))
+        #expect(WrapSeason.showsOnHome(date(2027, 1, 30), calendar: calendar))
+        #expect(!WrapSeason.showsOnHome(date(2027, 1, 31), calendar: calendar))
         #expect(!WrapSeason.showsOnHome(date(2026, 7, 1), calendar: calendar))
     }
 

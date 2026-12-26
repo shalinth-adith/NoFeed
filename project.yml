@@ -135,6 +135,7 @@ targets:
       - target: NoFeedShield
       - target: NoFeedShieldAction
       - target: NoFeedWidget
+      - target: NoFeedReport
       # Apple Watch companion (phase 10). XcodeGen embeds a watchOS app
       # dependency in the iPhone app's Watch folder.
       - target: NoFeedWatch
@@ -405,6 +406,46 @@ targets:
     entitlements:
       path: NoFeedWidget/NoFeedWidget.entitlements
       properties:
+        com.apple.security.application-groups:
+          - group.me.adithyan.shalinth.Zenly
+
+  # ─────────────── DeviceActivityReport extension (Year End Wrap) ───────────────
+  # The only process that can read per-app Screen Time. iOS runs it sandboxed (no
+  # network, nothing written out) and shows what it draws inside the app, so the
+  # app never sees the numbers. Like every Family Controls target, its bundle id
+  # needs Apple's distribution approval before TestFlight or the App Store;
+  # development builds work without it.
+  NoFeedReport:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: NoFeedReport
+        excludes: ["**/.claude/**"]
+      - path: Shared/Localizable.xcstrings
+      - path: Shared/YearWrap
+        excludes: ["**/.claude/**"]
+      - path: Shared/AppGroup.swift
+      - path: Shared/Color+Hex.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: me.adithyan.shalinth.Zenly.ZenlyReport
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: NoFeedReport/Info.plist
+      properties:
+        # Version pair comes from the build settings above, so project.yml stays
+        # the single source of truth. Every extension must carry the SAME pair as
+        # the app or App Store Connect rejects the upload outright.
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDisplayName: NoFeedReport
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivityui.report-extension
+    entitlements:
+      path: NoFeedReport/NoFeedReport.entitlements
+      properties:
+        com.apple.developer.family-controls: true
         com.apple.security.application-groups:
           - group.me.adithyan.shalinth.Zenly
 

@@ -108,7 +108,14 @@ struct NoFeedApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-            if let subject = DebugSeed.blockScreenPreviewSubject {
+            if DebugSeed.wantsYearWrapPreview {
+                YearWrapView(demoScreenTime: DebugSeed.demoWrapScreenTime(year: WrapSeason.year(for: Date())),
+                             demoFocus: DebugSeed.wrapPreviewFocus)
+                    .onAppear { if FrameMonitor.wanted { FrameMonitor.shared.start() } }
+                    .environment(analytics)
+                    .environment(profiles)
+                    .environment(authorization)
+            } else if let subject = DebugSeed.blockScreenPreviewSubject {
                 // Screen 03 — the block screen. iOS draws the real one and
                 // Simulator cannot raise a shield, so this puts the extension's
                 // own strings on screen.
@@ -136,7 +143,8 @@ struct NoFeedApp: App {
             // The shield preview is standing in for another process. Letting the
             // app's own foreground work run behind it would auto-start scheduled
             // sessions nobody asked for.
-            if DebugSeed.shieldPreviewSubject != nil || DebugSeed.blockScreenPreviewSubject != nil { return }
+            if DebugSeed.shieldPreviewSubject != nil || DebugSeed.blockScreenPreviewSubject != nil
+                || DebugSeed.wantsYearWrapPreview { return }
             #endif
             switch phase {
             case .active:

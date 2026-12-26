@@ -50,6 +50,38 @@ enum DebugSeed {
         argument(after: "NoFeedPreviewBlockScreen")
     }
 
+    /// `NoFeedPreviewYearWrap` — open the Year End Wrap as the app's root, with
+    /// demo Screen Time for cards 2–9. Simulator has no Screen Time, so the real
+    /// report extension draws nothing there.
+    static var wantsYearWrapPreview: Bool {
+        ProcessInfo.processInfo.arguments.contains("NoFeedPreviewYearWrap")
+    }
+
+    /// `NoFeedPreviewWrapDays 18` — with the Wrap preview, card 1 as if the user
+    /// had finished sessions on that many days, to see each tier's wording.
+    static var wrapPreviewFocus: WrapFocusYear? {
+        guard let value = argument(after: "NoFeedPreviewWrapDays"), let days = Int(value) else { return nil }
+        let year = WrapSeason.year(for: Date())
+        return WrapFocusYear(year: year, daysShowedUp: days, focusMinutes: days * 42,
+                             sessionsFinished: days * 2, blockedOpens: days == 0 ? 23 : days * 9,
+                             longestSessionMinutes: days > 0 ? 90 : 0, bestStreak: min(days, max(1, days / 7)),
+                             topProfile: days > 0 ? "Work" : nil, accentHex: WrapPalette.defaultTone)
+    }
+
+    /// Five apps over 24 recorded days, for the Wrap preview only. Named after
+    /// the apps people actually block, so the cards read the way they will on a
+    /// real phone; the footnote on every card says the hours are estimates.
+    static func demoWrapScreenTime(year: Int) -> WrapScreenTime {
+        let apps: [(String, Double, Int)] = [("Instagram", 52, 21), ("YouTube", 41, 8), ("TikTok", 33, 14),
+                                             ("WhatsApp", 24, 26), ("X", 15, 9)]
+        return WrapScreenTime(
+            year: year,
+            topApps: apps.map { WrapApp(id: $0.0, name: $0.0, tokenData: nil,
+                                        measuredMinutes: $0.1 * 24, measuredPickups: $0.2 * 24) },
+            measuredDays: 24,
+            daysInYear: WrapSeason.daysIn(year))
+    }
+
     /// The value following `flag`, defaulting to "Instagram".
     private static func argument(after flag: String) -> String? {
         let arguments = ProcessInfo.processInfo.arguments

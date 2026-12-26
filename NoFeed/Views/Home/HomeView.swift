@@ -33,6 +33,7 @@ struct HomeView: View {
     /// Width of the profile switcher's scroll viewport, so the row inside can be
     /// told how much space it has to spread into. See `profilePicker`.
     @State private var viewportWidth: CGFloat = 0
+    @State private var showingWrap = false
 
     var body: some View {
         NavigationStack {
@@ -51,6 +52,11 @@ struct HomeView: View {
                         }
                         if !authorization.isAuthorized {
                             permissionCard
+                        }
+                        // The Year End Wrap, 20 Dec – 15 Jan. Not while a session
+                        // is waiting to be resumed: that banner is the next step.
+                        if WrapSeason.showsOnHome(), !(session.isActive && session.isMinimized) {
+                            YearWrapEntry { showingWrap = true }
                         }
 
                         if profiles.profiles.isEmpty {
@@ -76,6 +82,7 @@ struct HomeView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
+            .fullScreenCover(isPresented: $showingWrap) { YearWrapView() }
             .task { await prepare() }
             .onChange(of: profiles.activeProfileID) { _, _ in syncDuration() }
             .alert("NoFeed will ask to send notifications", isPresented: $showNotificationRationale) {

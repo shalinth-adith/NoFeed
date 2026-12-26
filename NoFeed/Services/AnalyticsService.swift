@@ -191,6 +191,24 @@ final class AnalyticsService {
                                   finished: sessions.filter(\.wasCompleted).count)
     }
 
+    // MARK: - Year End Wrap
+
+    /// Card 1 of the Wrap: NoFeed's own year, from every finished focus session
+    /// that started in `year` and every blocked open the shield counted.
+    func focusYear(_ year: Int, accentHex: String?) -> WrapFocusYear {
+        let calendar = Calendar.current
+        let interval = WrapSeason.interval(for: year, now: .distantFuture, calendar: calendar)
+        let sessions = history.focusSessions(from: interval.start, to: interval.end)
+            .filter(\.wasCompleted)
+            .compactMap { session in
+                session.startedAt.map { (start: $0, minutes: Int(session.completedMinutes), profile: session.profileName) }
+            }
+        return WrapFocusYear.build(year: year, sessions: sessions,
+                                   blockedOpensByDay: DistractionLog.counts(),
+                                   accentHex: accentHex ?? WrapPalette.defaultTone,
+                                   calendar: calendar)
+    }
+
     func streak() -> Int { history.currentStreak() }
     func todayMinutes() -> Int { history.todayFocusMinutes() }
 

@@ -29,6 +29,7 @@ struct AnalyticsView: View {
     @State private var streak = 0
     @State private var hadPreviousWeek = true
     @State private var showingRecap = false
+    @State private var showingWrap = false
     /// Rendered when Insights appears, and only once the challenge is done.
     @State private var challengeCard: SharedChallengeCard?
     @State private var garden: MoonGarden = .empty(weekStart: Date())
@@ -78,6 +79,10 @@ struct AnalyticsView: View {
                             historyLink
                             hairline()
                             recapLink
+                            if WrapSeason.showsOnInsights() {
+                                hairline()
+                                YearWrapEntry(compact: true) { showingWrap = true }
+                            }
 
                             sectionLabel("This week\u{2019}s challenge")
                                 .padding(.top, 34)
@@ -113,6 +118,7 @@ struct AnalyticsView: View {
             .toolbar(.hidden, for: .navigationBar)
             .onAppear(perform: refresh)
             .sheet(isPresented: $showingRecap) { WeeklyRecapView() }
+            .fullScreenCover(isPresented: $showingWrap) { YearWrapView() }
             .sheet(isPresented: $showingAlbum) { GardenAlbumView() }
         }
     }

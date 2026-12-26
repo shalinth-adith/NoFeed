@@ -28,8 +28,8 @@ let wrapInitialIcon: WrapIcon = { app, size in AnyView(WrapInitialIcon(app: app,
 
 /// Seconds each card stays up. Card 3 reveals four rows, so it gets longer.
 enum WrapTiming {
-    /// Seconds on screen, card 1 to 9. scripts/wrap-music/compose.swift writes
-    /// each card's track to the same length; change one, change both.
+    /// Seconds on screen, card 1 to 9. scripts/wrap-music/cut.sh cuts each
+    /// card's track to the same length; change one, change both.
     static let cards = [8.0, 4.0, 6.5, 6.0, 11.0, 6.0, 6.0, 6.5, 9.0]
     static var totalCards: Int { cards.count }
 }
@@ -181,9 +181,6 @@ enum FocusHours {
         hours == 1 ? String(localized: "1 hr") : String(localized: "\(hours.formatted()) hrs")
     }
 
-    /// "~316 hrs", for the Screen Time estimates.
-    static func about(_ hours: Int) -> String { "~" + hrs(hours) }
-
     /// The unit alone, beside a number that counts up.
     static func unit(_ hours: Int) -> LocalizedStringKey { hours == 1 ? "hr" : "hrs" }
 }
@@ -196,7 +193,6 @@ struct WrapOtherSideCard: View {
 
     var body: some View {
         WrapCard {
-            Spacer(minLength: 40)
             WrapEclipse(tone: tone, size: 200, light: light)
                 .frame(maxWidth: .infinity)
                 .onAppear { withAnimation(.easeInOut(duration: 2.6).delay(0.3)) { light = 0.15 } }
@@ -263,7 +259,7 @@ struct WrapTopFiveCard: View {
                     .foregroundStyle(WrapPalette.ink)
                     .lineLimit(1)
                 Spacer()
-                Text(FocusHours.about(data.yearHours(app)))
+                Text(FocusHours.hrs(data.yearHours(app)))
                     .font(.system(size: 17).monospacedDigit())
                     .foregroundStyle(WrapPalette.soft(0.75))
             }
@@ -667,11 +663,10 @@ struct WrapPickupsCard: View {
                 .foregroundStyle(WrapPalette.soft(0.85))
                 .fixedSize(horizontal: false, vertical: true)
                 .wrapReveal(0.1)
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(verbatim: "~").font(.system(size: 56, weight: .light)).foregroundStyle(WrapPalette.ink)
-                WrapCount(target: data.totalYearPickups, delay: 0.5, size: 88)
-            }
-            .padding(.top, 14)
+            // No "~" on the numbers: every Screen Time card already says, in its
+            // footnote, that its figures are estimates.
+            WrapCount(target: data.totalYearPickups, delay: 0.5, size: 88)
+                .padding(.top, 14)
             Text("times. About \(data.pickupsPerDay) a day.")
                 .font(.system(size: 20, weight: .medium))
                 .foregroundStyle(tone)
@@ -683,11 +678,11 @@ struct WrapPickupsCard: View {
                     HStack(spacing: 12) {
                         icon(app, 30)
                         GeometryReader { proxy in
-                            Capsule().fill(WrapPalette.soft(0.6))
+                            Capsule().fill(tone.opacity(0.55))
                                 .frame(width: max(6, proxy.size.width * Double(count) / most))
                         }
                         .frame(height: 10)
-                        Text("~\(count.formatted())")
+                        Text(count.formatted())
                             .font(.system(size: 15).monospacedDigit())
                             .foregroundStyle(WrapPalette.soft(0.75))
                             .frame(width: 72, alignment: .trailing)
@@ -743,7 +738,7 @@ struct WrapAtAThirdCard: View {
     }
 }
 
-/// "~316 hrs" counting down to "~105 hrs" as the bars shrink. Animatable, so
+/// "316 hrs" counting down to "105 hrs" as the bars shrink. Animatable, so
 /// SwiftUI only redraws the digits each frame. `.contentTransition(.numericText())`
 /// looked similar but blurred every in-between value on the CPU, five labels
 /// at once: the most expensive thing in the whole Wrap, found with Time Profiler.
@@ -753,7 +748,7 @@ private struct AboutHours: View, Animatable {
         get { hours }
         set { hours = newValue }
     }
-    var body: some View { Text(FocusHours.about(Int(hours.rounded()))) }
+    var body: some View { Text(FocusHours.hrs(Int(hours.rounded()))) }
 }
 
 // MARK: - 7. The days back
@@ -808,9 +803,9 @@ struct WrapSummaryCard: View {
     let icon: WrapIcon
 
     var body: some View {
-        WrapCard(footnote: data.map(WrapFootnote.estimate)) {
+        WrapCard(footnote: data.map(WrapFootnote.estimate), reserve: 84) {
             HStack(spacing: 14) {
-                WrapEclipse(tone: tone, size: 56)
+                WrapSunrise(tone: tone, size: 56)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: "NoFeed")
                         .font(.system(size: 15, weight: .semibold))
@@ -836,16 +831,16 @@ struct WrapSummaryCard: View {
                             .foregroundStyle(WrapPalette.ink)
                             .lineLimit(1)
                         Spacer()
-                        Text(FocusHours.about(data.yearHours(data.topApps[0])))
+                        Text(FocusHours.hrs(data.yearHours(data.topApps[0])))
                             .font(.system(size: 18).monospacedDigit())
                             .foregroundStyle(WrapPalette.soft(0.75))
                     }
                     .padding(.vertical, 14)
                     .wrapReveal(1.1)
                     divider
-                    line(Text(FocusHours.about(data.totalYearHours)), "in your top 5", delay: 1.4)
+                    line(Text(FocusHours.hrs(data.totalYearHours)), "in your top 5", delay: 1.4)
                     if data.totalYearPickups > 0 {
-                        line(Text("~\(data.totalYearPickups.formatted())"), "times you went straight to them", delay: 1.55)
+                        line(Text(data.totalYearPickups.formatted()), "times you went straight to them", delay: 1.55)
                     }
                     line(Text("+^[\(max(1, data.daysBackAtAThird)) day](inflect: true)").foregroundColor(tone),
                          "back in \(String(year + 1)) at a third", delay: 1.7)
@@ -854,10 +849,16 @@ struct WrapSummaryCard: View {
             .padding(.top, 34)
 
             Text("Start \(String(year + 1)) with a session.")
-                .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(tone)
+                .font(.system(size: 24, weight: .semibold))
+                .foregroundStyle(LinearGradient(colors: [WrapPalette.dawn, tone],
+                                                startPoint: .leading, endPoint: .trailing))
                 .padding(.top, 34)
                 .wrapReveal(2.2)
+        }
+        .background(alignment: .bottom) {
+            WrapRisingLight(tone: tone)
+                .frame(height: 420)
+                .offset(y: 120)
         }
     }
 
@@ -891,7 +892,6 @@ struct WrapNotEnoughCard: View {
 
     var body: some View {
         WrapCard {
-            Spacer(minLength: 40)
             WrapEclipse(tone: tone, size: 160, light: 0.4)
                 .frame(maxWidth: .infinity)
             Text("Screen Time hasn’t kept enough of \(String(year)) to wrap yet.")
@@ -933,6 +933,11 @@ struct WrapScreenTimeCard: View {
     var icon: WrapIcon = wrapInitialIcon
 
     var body: some View {
+        card.wrapBackdrop(index, tone: tone)
+    }
+
+    @ViewBuilder
+    private var card: some View {
         if !data.hasEnough {
             WrapNotEnoughCard(year: data.year, tone: tone)
                 .environment(\.wrapStill, index > 1)

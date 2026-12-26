@@ -23,6 +23,64 @@ enum WrapPalette {
     static let ink = Color(hex: "E7E8EC")
     static func soft(_ opacity: Double) -> Color { ink.opacity(opacity) }
     static let defaultTone = "7C93E8"
+    /// The warm light the Story rises into: first seen at "Now imagine", full by the summary.
+    static let dawn = Color(hex: "F2C48D")
+}
+
+// MARK: - The light that rises with the Story
+
+/// Every card's backdrop. The Story moves from night to sunrise the way its
+/// music moves from C# minor to E major: the hard numbers sit in a cool, dim
+/// room; "Now imagine" brings the first warm light up from the bottom edge;
+/// the summary is the full sunrise. Each card draws its own (cards 2–9 inside
+/// the extension, where the app can paint nothing), so it cross-fades with the card.
+struct WrapBackdrop: View {
+    let stage: Int
+    let tone: Color
+    @State private var risen = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Card 1 to 9. Card 2 ("the other side") is the darkest moment.
+    static let dawn: [Double] = [0.10, 0.0, 0.04, 0.07, 0.10, 0.14, 0.45, 0.70, 1.0]
+    static let glow: [Double] = [0.22, 0.10, 0.15, 0.17, 0.19, 0.21, 0.24, 0.27, 0.32]
+
+    var body: some View {
+        let stage = min(max(stage, 0), Self.dawn.count - 1)
+        let dawn = Self.dawn[stage]
+        GeometryReader { proxy in
+            let size = proxy.size
+            ZStack {
+                WrapPalette.ground
+                RadialGradient(colors: [tone.opacity(Self.glow[stage]), .clear],
+                               center: UnitPoint(x: 0.5, y: 0.22),
+                               startRadius: 0, endRadius: size.height * 0.55)
+                if dawn > 0 {
+                    // A horizon wider than the screen, sitting below its bottom
+                    // edge and rising into view as the card arrives.
+                    Rectangle()
+                        .fill(EllipticalGradient(colors: [WrapPalette.dawn.opacity(0.62 * dawn),
+                                                          tone.opacity(0.40 * dawn),
+                                                          tone.opacity(0)],
+                                                 center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5))
+                        .frame(width: size.width * 2.2, height: size.height * (0.55 + 0.35 * dawn))
+                        .position(x: size.width / 2, y: size.height * (risen ? 1.0 : 1.18))
+                }
+            }
+        }
+        .ignoresSafeArea()
+        .onAppear {
+            if reduceMotion { risen = true; return }
+            withAnimation(.easeOut(duration: 2.4)) { risen = true }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// Puts card `stage`'s rising light behind it, edge to edge.
+    func wrapBackdrop(_ stage: Int, tone: Color) -> some View {
+        background { WrapBackdrop(stage: stage, tone: tone) }
+    }
 }
 
 // MARK: - Player
@@ -35,6 +93,8 @@ struct WrapStoryPlayer: View {
     /// Seconds per card.
     let durations: [Double]
     let tone: Color
+    /// Keeps the clock stopped while true: the share sheet is up.
+    var hold = false
     /// The last card ran out, or was tapped past.
     var onFinish: () -> Void = {}
     /// Swiped down.
@@ -63,14 +123,14 @@ struct WrapStoryPlayer: View {
         GeometryReader { proxy in
             ZStack(alignment: .top) {
                 WrapPalette.ground.ignoresSafeArea()
-                RadialGradient(colors: [tone.opacity(0.20), .clear], center: .init(x: 0.5, y: 0.28),
-                               startRadius: 0, endRadius: proxy.size.height * 0.55)
-                    .ignoresSafeArea()
 
+                // Edge to edge: each card draws its own backdrop and keeps its
+                // content clear of the island and the bars itself (`WrapCard`).
                 card(index)
                     .id(Page(index: index, replay: replay))
-                    .transition(.opacity.combined(with: .scale(scale: 0.985)))
+                    .transition(.opacity)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .ignoresSafeArea()
                     // Cards 2–9 are a remote view from the extension, which would
                     // swallow touches; the player takes every touch itself.
                     .allowsHitTesting(false)
@@ -85,7 +145,7 @@ struct WrapStoryPlayer: View {
             .offset(y: pull)
             .scaleEffect(1 - min(pull, 400) / 4000, anchor: .top)
         }
-        .task(id: Clock(index: index, replay: replay, stopped: paused || voiceOver)) { await run() }
+        .task(id: Clock(index: index, replay: replay, stopped: paused || hold || voiceOver)) { await run() }
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: Text("Next card")) { go(to: index + 1) }
         .accessibilityAction(named: Text("Previous card")) { go(to: index - 1) }
@@ -158,7 +218,7 @@ struct WrapStoryPlayer: View {
             runningSince = nil
         }
         let fresh = banked == 0
-        guard !paused, !voiceOver else {
+        guard !paused, !hold, !voiceOver else {
             if fresh { onCard(index) }
             onRunning(false)
             return
@@ -206,33 +266,49 @@ private struct WrapProgressBars: View {
 
 /// The frame every card shares: an eyebrow, the content, and a footnote that
 /// says where an estimate came from.
+///
+/// Cards are drawn edge to edge, so this keeps the content clear of the island,
+/// the bars and the home indicator itself. Inside the extension the safe area
+/// may not reach the card, so the insets have floors. The content sits a third
+/// of the way down the free space, not pinned to the top: a short card no longer
+/// leaves the bottom half of the screen empty, and a tall one simply fills it.
 struct WrapCard<Content: View>: View {
     var eyebrow: LocalizedStringKey?
     var footnote: Text?
+    /// Extra room kept clear at the bottom, for the summary's Share button.
+    var reserve: CGFloat = 0
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let eyebrow {
-                Text(eyebrow)
-                    .font(.system(size: 12, weight: .semibold))
-                    .tracking(2)
-                    .foregroundStyle(WrapPalette.soft(0.6))
-                    .padding(.bottom, 18)
+        GeometryReader { proxy in
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 0) {
+                    if let eyebrow {
+                        Text(eyebrow)
+                            .font(.system(size: 12, weight: .semibold))
+                            .tracking(2)
+                            .foregroundStyle(WrapPalette.soft(0.62))
+                            .padding(.bottom, 18)
+                    }
+                    content
+                }
+                Spacer(minLength: 0)
+                Spacer(minLength: 0)
+                if let footnote {
+                    footnote
+                        .font(.system(size: 12))
+                        .foregroundStyle(WrapPalette.soft(0.62))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 16)
+                }
             }
-            content
-            Spacer(minLength: 0)
-            if let footnote {
-                footnote
-                    .font(.system(size: 12))
-                    .foregroundStyle(WrapPalette.soft(0.55))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            .padding(.horizontal, 28)
+            .padding(.top, max(proxy.safeAreaInsets.top, 54) + 64)
+            .padding(.bottom, max(proxy.safeAreaInsets.bottom, 20) + 14 + reserve)
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(.horizontal, 28)
-        .padding(.top, 76)
-        .padding(.bottom, 34)
+        .ignoresSafeArea()
     }
 }
 

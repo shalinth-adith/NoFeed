@@ -161,7 +161,7 @@ struct YearWrapTests {
     @Test func hoursAreWrittenAsHrNeverH() {
         #expect(FocusHours.hrs(1) == "1 hr")
         #expect(FocusHours.hrs(316) == "316 hrs")
-        #expect(FocusHours.about(1003) == "~\(1003.formatted()) hrs")
+        #expect(FocusHours.hrs(1003) == "\(1003.formatted()) hrs")
         #expect(FocusHours.text(45) == "45 min")
         #expect(FocusHours.text(60) == "1 hr")
     }

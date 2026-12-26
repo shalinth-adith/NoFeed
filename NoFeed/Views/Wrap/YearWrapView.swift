@@ -40,6 +40,9 @@ struct YearWrapView: View {
     @State private var focus: WrapFocusYear?
     @State private var music = WrapMusic()
     @State private var closing = false
+    @State private var current = 0
+    /// The Share button was tapped: the Story stops on the summary and waits.
+    @State private var sharing = false
 
     private let year = WrapSeason.year(for: Date())
     private var tone: Color { Color(hex: focus?.accentHex ?? WrapPalette.defaultTone) }
@@ -50,16 +53,30 @@ struct YearWrapView: View {
         demoScreenTime != nil || authorization.isAuthorized ? WrapTiming.cards : [WrapTiming.cards[0], 10]
     }
 
+    /// Only the full Story ends on the summary, which is what Share posts.
+    private var onSummary: Bool { durations.count == WrapTiming.totalCards && current == durations.count - 1 }
+
     var body: some View {
         ZStack(alignment: .topTrailing) {
             WrapPalette.ground.ignoresSafeArea()
 
             if let focus {
                 WrapStoryPlayer(totalCards: durations.count, durations: durations, tone: tone,
+                                hold: sharing,
                                 onFinish: close, onClose: close,
-                                onCard: { music.play(card: $0) },
+                                onCard: { index in
+                                    current = index
+                                    music.play(card: index)
+                                },
                                 onRunning: { music.setRunning($0) }) { index in
                     card(index, focus: focus)
+                }
+
+                if onSummary {
+                    shareButton(focus)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                        .padding(.bottom, 26)
+                        .transition(.opacity.combined(with: .offset(y: 12)))
                 }
             }
 
@@ -88,14 +105,31 @@ struct YearWrapView: View {
             .padding(.top, 18)
             .padding(.trailing, 8)
         }
+        .animation(.easeOut(duration: 0.5).delay(onSummary ? 2.4 : 0), value: onSummary)
         .statusBarHidden()
         .preferredColorScheme(.dark)
         .onAppear(perform: prepare)
         .onDisappear { music.stop() }
     }
 
+    private func shareButton(_ focus: WrapFocusYear) -> some View {
+        ShareLink(item: SharedYearWrapCard(focus: focus),
+                  preview: SharePreview("My \(String(year)) Wrapped", image: Image(systemName: "sun.horizon"))) {
+            Label("Share your Wrap", systemImage: "square.and.arrow.up")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Color(hex: "0B0C10"))
+                .padding(.horizontal, 24)
+                .frame(height: 50)
+                .background(Capsule().fill(LinearGradient(colors: [WrapPalette.dawn, tone],
+                                                          startPoint: .leading, endPoint: .trailing)))
+        }
+        // The last card would otherwise run out and close the Wrap under the sheet.
+        .simultaneousGesture(TapGesture().onEnded { sharing = true })
+        .accessibilityIdentifier("wrap-share")
+    }
+
     private func card(_ index: Int, focus: WrapFocusYear) -> AnyView {
-        if index == 0 { return AnyView(WrapFocusYearCard(focus: focus, tone: tone)) }
+        if index == 0 { return AnyView(WrapFocusYearCard(focus: focus, tone: tone).wrapBackdrop(0, tone: tone)) }
         if let demoScreenTime {
             return AnyView(WrapScreenTimeCard(index: index, data: demoScreenTime, focus: focus, tone: tone))
         }
@@ -103,7 +137,7 @@ struct YearWrapView: View {
             return AnyView(DeviceActivityReport(.yearWrapCard(index), filter: .yearWrap(year))
                 .background(WrapPalette.ground))
         }
-        return AnyView(WrapNeedsScreenTimeCard(tone: tone))
+        return AnyView(WrapNeedsScreenTimeCard(tone: tone).wrapBackdrop(1, tone: tone))
     }
 
     /// The last card ran out, the close button, or a swipe down: back to where
@@ -131,7 +165,6 @@ private struct WrapNeedsScreenTimeCard: View {
 
     var body: some View {
         WrapCard {
-            Spacer(minLength: 40)
             WrapEclipse(tone: tone, size: 160, light: 0.4)
                 .frame(maxWidth: .infinity)
             Text("The rest of your Wrap needs Screen Time.")

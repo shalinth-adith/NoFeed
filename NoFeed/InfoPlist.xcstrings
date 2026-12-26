@@ -1,8 +1,39 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "NSLocationAlwaysAndWhenInUseUsageDescription" : {
+    "CFBundleDisplayName" : {
+      "comment" : "Bundle display name",
+      "extractionState" : "extracted_with_value",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "NoFeed"
+          }
+        }
+      }
+    },
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "NoFeed"
+          }
+        }
+      }
+    },
+    "NSLocationAlwaysAndWhenInUseUsageDescription" : {
+      "comment" : "Privacy - Location Always and When In Use Usage Description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damit NoFeed die Apps eines gespeicherten Orts bei deiner Ankunft blockieren kann, auch wenn die App geschlossen ist, braucht iOS „Immer“. Dein Standort bleibt auf deinem iPhone und wird nie gespeichert oder gesendet."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21,12 +52,6 @@
             "value" : "Pour bloquer les apps d’un lieu enregistré dès votre arrivée, même NoFeed fermé, iOS a besoin de « Toujours ». Votre position reste sur votre iPhone et n’est jamais enregistrée ni envoyée."
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Damit NoFeed die Apps eines gespeicherten Orts bei deiner Ankunft blockieren kann, auch wenn die App geschlossen ist, braucht iOS „Immer“. Dein Standort bleibt auf deinem iPhone und wird nie gespeichert oder gesendet."
-          }
-        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42,7 +67,14 @@
       }
     },
     "NSLocationWhenInUseUsageDescription" : {
+      "comment" : "Privacy - Location When In Use Usage Description",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NoFeed nutzt deinen Standort nur, um zu erkennen, wann du einen gespeicherten Ort erreichst, und dessen Apps zu blockieren. Dein Standort bleibt auf deinem iPhone."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -59,12 +91,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "NoFeed utilise votre position uniquement pour savoir quand vous arrivez à un lieu enregistré et bloquer ses apps. Votre position reste sur votre iPhone."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NoFeed nutzt deinen Standort nur, um zu erkennen, wann du einen gespeicherten Ort erreichst, und dessen Apps zu blockieren. Dein Standort bleibt auf deinem iPhone."
           }
         },
         "ja" : {
@@ -84,6 +110,12 @@
     "NSPhotoLibraryAddUsageDescription" : {
       "comment" : "Privacy - Photo Library Additions Usage Description",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NoFeed sichert die Karte, die du teilst, in deinen Fotos. Deine Mediathek liest NoFeed nie."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -100,12 +132,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "NoFeed enregistre dans vos photos la carte que vous partagez. Il ne lit jamais votre photothèque."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NoFeed sichert die Karte, die du teilst, in deinen Fotos. Deine Mediathek liest NoFeed nie."
           }
         },
         "ja" : {

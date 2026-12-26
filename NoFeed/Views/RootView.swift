@@ -117,6 +117,16 @@ struct RootView: View {
             guard !session.hasScreenToShow else { return }
             showingWrap = true
         }
+        #if DEBUG
+        // `NoFeedOpenWrap`: opens the real Wrap (real Screen Time, drawn by the
+        // extension) two seconds after launch, the same way its notification
+        // does, so it can be played on a device without touching the screen.
+        .task {
+            guard ProcessInfo.processInfo.arguments.contains("NoFeedOpenWrap") else { return }
+            try? await Task.sleep(for: .seconds(2))
+            NotificationCenter.default.post(name: .noFeedOpenWrap, object: nil)
+        }
+        #endif
         .sheet(isPresented: $showingRecap) { WeeklyRecapView() }
         .fullScreenCover(isPresented: $showingWrap) { YearWrapView() }
         .fullScreenCover(isPresented: isShowingSession) {

@@ -41,6 +41,8 @@ struct YearWrapView: View {
     @State private var music = WrapMusic()
     @State private var closing = false
     @State private var current = 0
+    /// Goes up on every card change, replays too; see `WrapNowPlaying`.
+    @State private var page = 0
     /// The Share button was tapped: the Story stops on the summary and waits.
     @State private var sharing = false
 
@@ -60,24 +62,50 @@ struct YearWrapView: View {
         ZStack(alignment: .topTrailing) {
             WrapPalette.ground.ignoresSafeArea()
 
+            // Cards 2–9, from the extension, in one view for the whole Story. It
+            // is up from the first moment, under card 1, so the year is added up
+            // while card 1 plays. Underneath it, what shows until the extension
+            // has drawn: the card's own light, never a black screen.
+            if usesScreenTimeView {
+                ZStack {
+                    WrapLoadingCard(stage: max(1, current), tone: tone)
+                    DeviceActivityReport(.yearWrapStory, filter: .yearWrap(year))
+                }
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+            }
+
             if let focus {
                 WrapStoryPlayer(totalCards: durations.count, durations: durations, tone: tone,
-                                hold: sharing,
+                                hold: sharing, opaque: !usesScreenTimeView,
+                                chrome: AnyView(controls(focus)),
                                 onFinish: close, onClose: close,
                                 onCard: { index in
                                     current = index
+                                    page += 1
+                                    WrapNowPlaying.write(card: index, page: page, defaults: AppGroup.defaults)
                                     music.play(card: index)
                                 },
                                 onRunning: { music.setRunning($0) }) { index in
                     card(index, focus: focus)
                 }
+            }
+        }
+        .statusBarHidden()
+        .preferredColorScheme(.dark)
+        .onAppear(perform: prepare)
+        .onDisappear { music.stop() }
+    }
 
-                if onSummary {
-                    shareButton(focus)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                        .padding(.bottom, 26)
-                        .transition(.opacity.combined(with: .offset(y: 12)))
-                }
+    /// Sound and close at the top, Share on the summary: drawn in the control
+    /// window, above the taps, so they work over the Screen Time view.
+    private func controls(_ focus: WrapFocusYear) -> some View {
+        ZStack(alignment: .topTrailing) {
+            if onSummary {
+                shareButton(focus)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, 26)
+                    .transition(.opacity.combined(with: .offset(y: 12)))
             }
 
             HStack(spacing: 0) {
@@ -85,20 +113,27 @@ struct YearWrapView: View {
                     music.toggleMute()
                 } label: {
                     Image(systemName: music.muted ? "speaker.slash" : "speaker.wave.2")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(WrapPalette.soft(0.85))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(WrapPalette.soft(0.7))
                         .contentTransition(.symbolEffect(.replace))
                         .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
+                // Plain: on iOS 26 a default button here gets a grey glass
+                // circle, which made both look big on the Story.
+                .buttonStyle(.plain)
                 .accessibilityLabel(music.muted ? "Turn music on" : "Turn music off")
                 .accessibilityIdentifier("wrap-music")
 
                 Button(action: close) {
+                    // Small to look at, still a full 44-point target to hit.
                     Image(systemName: "xmark")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(WrapPalette.soft(0.85))
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(WrapPalette.soft(0.7))
                         .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel("Close")
                 .accessibilityIdentifier("wrap-close")
             }
@@ -106,10 +141,6 @@ struct YearWrapView: View {
             .padding(.trailing, 8)
         }
         .animation(.easeOut(duration: 0.5).delay(onSummary ? 2.4 : 0), value: onSummary)
-        .statusBarHidden()
-        .preferredColorScheme(.dark)
-        .onAppear(perform: prepare)
-        .onDisappear { music.stop() }
     }
 
     private func shareButton(_ focus: WrapFocusYear) -> some View {
@@ -133,16 +164,21 @@ struct YearWrapView: View {
         if let demoScreenTime {
             return AnyView(WrapScreenTimeCard(index: index, data: demoScreenTime, focus: focus, tone: tone))
         }
-        if authorization.isAuthorized {
-            return AnyView(DeviceActivityReport(.yearWrapCard(index), filter: .yearWrap(year))
-                .background(WrapPalette.ground))
-        }
+        // Clear: the Screen Time view underneath shows the card.
+        if usesScreenTimeView { return AnyView(Color.clear) }
         return AnyView(WrapNeedsScreenTimeCard(tone: tone).wrapBackdrop(1, tone: tone))
     }
+
+    /// Real Screen Time, drawn by the extension, rather than demo data or the
+    /// card asking for access.
+    private var usesScreenTimeView: Bool { demoScreenTime == nil && authorization.isAuthorized }
 
     /// The last card ran out, the close button, or a swipe down: back to where
     /// the Wrap was opened from.
     private func close() {
+        #if DEBUG
+        wrapLog("[close] called, already closing=\(closing)\n")
+        #endif
         guard !closing else { return }
         closing = true
         music.stop()
@@ -151,11 +187,35 @@ struct YearWrapView: View {
 
     private func prepare() {
         guard focus == nil else { return }
+        #if DEBUG
+        WrapTrace.reset()
+        wrapLog("[wrap] opened, screenTimeView=\(usesScreenTimeView)\n")
+        #endif
         let built = demoFocus ?? analytics.focusYear(year, accentHex: profiles.activeProfile?.accentHex)
         WrapHandoff.save(built, defaults: AppGroup.defaults)
+        WrapNowPlaying.write(card: 0, page: 0, defaults: AppGroup.defaults)
         WrapAnnouncement.wrapOpened(year: year)
         music.prepare(cards: durations.count)
         focus = built
+    }
+}
+
+/// Behind a Screen Time card until the extension draws it over the top.
+private struct WrapLoadingCard: View {
+    let stage: Int
+    let tone: Color
+
+    var body: some View {
+        WrapBackdrop(stage: stage, tone: tone)
+            .overlay {
+                Text("Adding up your year…")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(WrapPalette.soft(0.5))
+                    .phaseAnimator([0.5, 1.0]) { text, phase in text.opacity(phase) } animation: { _ in
+                        .easeInOut(duration: 1.1)
+                    }
+            }
+            .ignoresSafeArea()
     }
 }
 

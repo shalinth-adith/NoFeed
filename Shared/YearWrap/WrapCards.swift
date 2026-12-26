@@ -30,7 +30,7 @@ let wrapInitialIcon: WrapIcon = { app, size in AnyView(WrapInitialIcon(app: app,
 enum WrapTiming {
     /// Seconds on screen, card 1 to 9. scripts/wrap-music/cut.sh cuts each
     /// card's track to the same length; change one, change both.
-    static let cards = [8.0, 4.0, 6.5, 6.0, 11.0, 6.0, 6.0, 6.5, 9.0]
+    static let cards = [8.0, 6.0, 6.5, 6.0, 11.0, 6.0, 6.0, 6.5, 9.0]
     static var totalCards: Int { cards.count }
 }
 
@@ -303,12 +303,15 @@ struct WrapNumberOneCard: View {
                 .foregroundStyle(WrapPalette.soft(0.75))
                 .padding(.top, 30)
                 .wrapReveal(0.6)
-            WrapCount(target: minutes, delay: 0.9, size: 84)
+            // Added up a month at a time: twelve steps the eye can follow.
+            WrapYearTally(target: minutes, year: data.year, delay: 1.0, size: 88, tone: tone)
                 .padding(.top, 4)
-            Text("minutes")
-                .font(.system(size: 22, weight: .medium))
-                .foregroundStyle(WrapPalette.soft(0.85))
-                .wrapReveal(1.0)
+                .wrapReveal(0.8)
+            Text("minutes in \(String(data.year))")
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(WrapPalette.soft(0.75))
+                .padding(.top, 16)
+                .wrapReveal(4.0)
 
             HStack(spacing: 10) {
                 Text(verbatim: "=")
@@ -324,7 +327,8 @@ struct WrapNumberOneCard: View {
             }
             .font(.system(size: 26, weight: .medium).monospacedDigit())
             .padding(.top, 22)
-            .wrapReveal(2.6)
+            // After December.
+            .wrapReveal(4.3)
         }
     }
 }
@@ -344,7 +348,7 @@ struct WrapRoadmapCard: View {
 
     private enum Unit: Int { case minutes, hours, days }
 
-    @State private var number = 0.0
+    @State private var number = 0
     @State private var unit = Unit.minutes
     @State private var stage = 0.0          // field: 0 minutes, 1 hours, 2 days
     @State private var lit = 0.0            // day tiles lit in the tone
@@ -354,7 +358,6 @@ struct WrapRoadmapCard: View {
     @State private var crumbs = 0
     @State private var landed = false       // the final number, in the tone
     @State private var pulse = false
-    @State private var rolling = false      // the unit steps back while the number is between units
     @State private var insight = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -370,13 +373,12 @@ struct WrapRoadmapCard: View {
 
             ZStack(alignment: .topTrailing) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    RollingNumber(value: number)
-                        .font(.system(size: 92, weight: .light).monospacedDigit())
-                        .foregroundStyle(landed ? tone : WrapPalette.ink)
+                    // Steps between values as a whole, every digit together
+                    // (see `WrapSteppedNumber`).
+                    WrapSteppedNumber(value: number, size: 88, color: landed ? tone : WrapPalette.ink)
                     Text(unitLabel(unit))
                         .font(.system(size: 24, weight: .medium))
                         .foregroundStyle(landed ? tone : WrapPalette.soft(0.85))
-                        .opacity(rolling ? 0 : 1)
                         .id(unit)
                         .transition(.push(from: .bottom))
                 }
@@ -479,53 +481,65 @@ struct WrapRoadmapCard: View {
 
     private func play() async {
         if reduceMotion {
-            number = Double(reachesDays ? days : data.totalYearHours)
+            number = reachesDays ? days : data.totalYearHours
             unit = reachesDays ? .days : .hours
             stage = reachesDays ? 2 : 1
             lit = Double(tiles); fieldIn = 1; crumbs = 3; landed = true; insight = 2
             return
         }
         await wait(0.35)
-        // 1. Minutes: count up while the minute-dots fill in.
+        // 1. Minutes: the five apps added one at a time, while the minute-dots
+        //    fill in. Five sums you can read, ending on the total.
         withAnimation(.easeOut(duration: 0.4)) { crumbs = 1 }
-        withAnimation(.easeOut(duration: 1.5)) {
-            number = Double(data.totalYearMinutes)
-            fieldIn = 1
+        withAnimation(.easeOut(duration: 1.5)) { fieldIn = 1 }
+        let apps = Array(data.topApps.prefix(5))
+        var sum = 0
+        let sums = apps.indices.map { index -> Int in
+            sum += data.yearMinutes(apps[index])
+            return index == apps.count - 1 ? data.totalYearMinutes : sum
         }
-        await wait(1.9)
+        for next in WrapStep.rolling(sums, after: 0) {
+            withAnimation(WrapStep.animation) { number = next }
+            await WrapStep.pause()
+        }
+        await wait(0.6)
         // 2. ÷ 60: the minutes become hours.
-        await convert(chip: "÷ 60", to: Double(data.totalYearHours), unit: .hours, stage: 1, crumbs: 2)
+        await convert(chip: "÷ 60", to: data.totalYearHours, unit: .hours, stage: 1, crumbs: 2)
         guard reachesDays else { return await finish() }
-        await wait(0.7)
+        await wait(0.35)
         // 3. ÷ 24: the hours become days.
-        await convert(chip: "÷ 24", to: Double(days), unit: .days, stage: 2, crumbs: 3)
-        await wait(0.4)
+        await convert(chip: "÷ 24", to: days, unit: .days, stage: 2, crumbs: 3)
+        await wait(0.25)
         await finish()
     }
 
-    private func convert(chip label: String, to value: Double, unit next: Unit, stage target: Double, crumbs step: Int) async {
+    private func convert(chip label: String, to value: Int, unit nextUnit: Unit, stage target: Double, crumbs step: Int) async {
         chipLanded = false
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { chip = label }
-        await wait(0.55)
-        withAnimation(.easeIn(duration: 0.3)) { chipLanded = true }
-        await wait(0.22)
-        withAnimation(.spring(response: 0.25, dampingFraction: 0.5)) { pulse = true }
-        withAnimation(.easeOut(duration: 0.2)) { rolling = true }
-        withAnimation(.easeInOut(duration: 1.1)) {
-            number = value
-            stage = target
-        }
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { chip = label }
+        await wait(0.4)
+        withAnimation(.easeIn(duration: 0.25)) { chipLanded = true }
         await wait(0.2)
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { pulse = false }
-        // The unit flips as the number lands, never mid-roll: "20,088 hrs" on
-        // the way down would be a number that is not true in any unit.
-        await wait(0.85)
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) {
-            unit = next
-            crumbs = step
-            rolling = false
+        withAnimation(.spring(response: 0.25, dampingFraction: 0.5)) { pulse = true }
+        // The field underneath regroups under the falling number.
+        withAnimation(.easeInOut(duration: 0.9)) { stage = target }
+        // The number is cut down in front of you: four quick drops, each a
+        // fraction of the last, the fourth landing on the answer, where the
+        // unit turns over with it.
+        let from = Double(max(number, 1)), to = Double(max(value, 1))
+        let cuts = WrapStep.rolling((1...4).map { cut in
+            cut == 4 ? value : Int((from * pow(to / from, Double(cut) / 4)).rounded())
+        }, after: number)
+        for cut in 1...4 {
+            let last = cut == 4
+            let next = cuts[cut - 1]
+            withAnimation(WrapStep.animation) {
+                number = next
+                if last { unit = nextUnit; crumbs = step }
+            }
+            await WrapStep.pause()
+            if cut == 1 { withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { pulse = false } }
         }
-        await wait(0.25)
+        await wait(0.45)
         chip = nil
     }
 
@@ -536,23 +550,13 @@ struct WrapRoadmapCard: View {
         await wait(0.18)
         withAnimation(.spring(response: 0.5, dampingFraction: 0.6)) { pulse = false }
         withAnimation(.easeInOut(duration: 1.4)) { lit = Double(tiles) }
-        await wait(0.5)
+        await wait(0.4)
         withAnimation(.easeOut(duration: 0.5)) { insight = 1 }
-        await wait(1.1)
+        await wait(0.8)
         withAnimation(.easeOut(duration: 0.5)) { insight = 2 }
     }
 
     // MARK: Pieces
-
-    /// A number that rolls through every value between its old and new one.
-    private struct RollingNumber: View, Animatable {
-        var value: Double
-        var animatableData: Double {
-            get { value }
-            set { value = newValue }
-        }
-        var body: some View { Text(Int(value.rounded()).formatted()) }
-    }
 
     /// The field under the number. Every particle has a place in three layouts:
     /// a fine grid of minute-dots, a 7-wide grid of hour clusters, and the same
@@ -654,9 +658,22 @@ struct WrapPickupsCard: View {
     let data: WrapScreenTime
     let tone: Color
     let icon: WrapIcon
+    /// Apps added to the total so far, 0–5.
+    @State private var added = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The total after each app is added; the last is the year's whole count.
+    private var running: [Int] {
+        var sum = 0
+        return WrapStep.rolling(data.topApps.indices.map { index in
+            sum += data.yearPickups(data.topApps[index])
+            return index == data.topApps.count - 1 ? data.totalYearPickups : sum
+        }, after: 0)
+    }
 
     var body: some View {
         let most = Double(max(1, data.topApps.map { data.yearPickups($0) }.max() ?? 1))
+        let shown = added == 0 ? 0 : running[added - 1]
         WrapCard(eyebrow: "HOW OFTEN", footnote: WrapFootnote.estimate(data)) {
             Text("You picked up your iPhone and went straight to them")
                 .font(.system(size: 22, weight: .medium))
@@ -665,15 +682,21 @@ struct WrapPickupsCard: View {
                 .wrapReveal(0.1)
             // No "~" on the numbers: every Screen Time card already says, in its
             // footnote, that its figures are estimates.
-            WrapCount(target: data.totalYearPickups, delay: 0.5, size: 88)
+            // Added an app at a time, stepping as a whole like cards 4 and 5
+            // (see `WrapSteppedNumber`): each app's row comes in as its count
+            // joins the total.
+            WrapSteppedNumber(value: shown, size: 88)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(data.totalYearPickups.formatted()))
                 .padding(.top, 14)
+                .wrapReveal(0.2)
             Text("times. About \(data.pickupsPerDay) a day.")
                 .font(.system(size: 20, weight: .medium))
                 .foregroundStyle(tone)
                 .wrapReveal(1.8)
 
             VStack(alignment: .leading, spacing: 14) {
-                ForEach(data.topApps) { app in
+                ForEach(Array(data.topApps.enumerated()), id: \.element.id) { index, app in
                     let count = data.yearPickups(app)
                     HStack(spacing: 12) {
                         icon(app, 30)
@@ -687,10 +710,21 @@ struct WrapPickupsCard: View {
                             .foregroundStyle(WrapPalette.soft(0.75))
                             .frame(width: 72, alignment: .trailing)
                     }
+                    .opacity(index < added ? 1 : 0)
+                    .offset(y: index < added ? 0 : 8)
                 }
             }
             .padding(.top, 30)
-            .wrapReveal(2.4)
+        }
+        .task {
+            if reduceMotion { added = data.topApps.count; return }
+            try? await Task.sleep(for: .seconds(0.6))
+            // The pace of card 4's months: quick, but each step lands.
+            for next in 1...max(1, data.topApps.count) {
+                guard !Task.isCancelled else { return }
+                withAnimation(WrapStep.animation) { added = next }
+                await WrapStep.pause()
+            }
         }
     }
 }

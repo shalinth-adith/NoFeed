@@ -173,3 +173,28 @@ struct YearWrapTests {
         #expect(screenTime(days: 0, minutesPerDay: [60]).minutesPerDay(WrapApp(id: "a", name: "a", measuredMinutes: 60)) == 0)
     }
 }
+
+@Suite("Wrap stepped numbers")
+struct WrapStepRollingTests {
+    @Test("no two steps in a row end in the same digit, and the total is untouched")
+    func distinctLastDigits() {
+        let cases: [([Int], Int)] = [
+            ([7665, 10585, 15695, 25185, 28470], 0),
+            ([4680, 9410, 14190, 18980], 0),
+            ([21640, 7776, 2794, 1004], 60224),
+            ([10, 20, 30, 40, 50, 60], 0),
+            ([5, 5], 5),
+        ]
+        for (values, shown) in cases {
+            let rolled = WrapStep.rolling(values, after: shown)
+            #expect(rolled.last == values.last)
+            var previous = shown
+            for (index, value) in rolled.enumerated() {
+                if index < rolled.count - 1 { #expect(value % 10 != previous % 10) }
+                #expect(abs(value - values[index]) <= 3)
+                previous = value
+            }
+            if rolled.count >= 2 { #expect(rolled[rolled.count - 2] % 10 != rolled[rolled.count - 1] % 10) }
+        }
+    }
+}

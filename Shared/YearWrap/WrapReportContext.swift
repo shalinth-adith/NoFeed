@@ -10,11 +10,33 @@ import DeviceActivity
 import SwiftUI
 
 extension DeviceActivityReport.Context {
-    /// One context per Screen Time card, so the app's player can ask for card
-    /// `index` (1–8, i.e. cards 2–9) by name. The extension answers all eight.
-    static func yearWrapCard(_ index: Int) -> Self { Self("NoFeed Year Wrap card \(index + 1)") }
+    /// Cards 2–9, all of them, in one view that stays up for the whole Story.
+    ///
+    /// Not one view per card. That was the first design, and on an iPhone it
+    /// broke after three or four cards: every card created a fresh Screen Time
+    /// view (and a fresh request to the extension), and once a few had come and
+    /// gone iOS stopped drawing new ones, silently, with no crash. Any card drew
+    /// fine when it was among the first few opened. One view, switched from the
+    /// inside, never asks again.
+    static let yearWrapStory = Self("NoFeed Year Wrap story")
+}
 
-    static let yearWrapCards = (1...8).map(yearWrapCard)
+/// Which card the app's Story is on, so the extension's one view can show it.
+/// Written by the app on every card change; read by the extension about ten
+/// times a second. `page` goes up on every change, replays included, so a card
+/// shown again starts its animation again.
+enum WrapNowPlaying {
+    private static let cardKey = "yearWrap.now.card"
+    private static let pageKey = "yearWrap.now.page"
+
+    static func write(card: Int, page: Int, defaults: UserDefaults) {
+        defaults.set(card, forKey: cardKey)
+        defaults.set(page, forKey: pageKey)
+    }
+
+    static func read(_ defaults: UserDefaults) -> (card: Int, page: Int) {
+        (defaults.integer(forKey: cardKey), defaults.integer(forKey: pageKey))
+    }
 }
 
 extension DeviceActivityFilter {

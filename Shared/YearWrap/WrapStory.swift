@@ -95,6 +95,12 @@ struct WrapStoryPlayer: View {
     let tone: Color
     /// Keeps the clock stopped while true: the share sheet is up.
     var hold = false
+    /// False when something underneath draws the cards (the Screen Time view):
+    /// the player then leaves its own background out so that shows through.
+    var opaque = true
+    /// Buttons drawn above the taps, in the same control window (see
+    /// `WrapControlWindow`): sound, close, Share.
+    var chrome: AnyView = AnyView(EmptyView())
     /// The last card ran out, or was tapped past.
     var onFinish: () -> Void = {}
     /// Swiped down.
@@ -113,7 +119,6 @@ struct WrapStoryPlayer: View {
     @State private var banked: Double = 0       // seconds this card ran before the current stretch
     @State private var runningSince: Date?      // nil while held, or under VoiceOver
     @State private var paused = false
-    @State private var pressStarted: Date?
     @State private var pull: CGFloat = 0        // how far a swipe down has pulled the card
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
@@ -122,7 +127,7 @@ struct WrapStoryPlayer: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .top) {
-                WrapPalette.ground.ignoresSafeArea()
+                if opaque { WrapPalette.ground.ignoresSafeArea() }
 
                 // Edge to edge: each card draws its own backdrop and keeps its
                 // content clear of the island and the bars itself (`WrapCard`).
@@ -131,20 +136,45 @@ struct WrapStoryPlayer: View {
                     .transition(.opacity)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .ignoresSafeArea()
-                    // Cards 2–9 are a remote view from the extension, which would
-                    // swallow touches; the player takes every touch itself.
                     .allowsHitTesting(false)
 
                 WrapProgressBars(total: totalCards, current: index, duration: duration,
                                  banked: banked, runningSince: runningSince)
                     .padding(.horizontal, 12)
                     .padding(.top, 8)
+                    // The bars follow the clock and nothing else: a finished
+                    // bar is full at once, never eased there by the card's fade.
+                    .transaction { $0.animation = nil }
             }
-            .contentShape(Rectangle())
-            .gesture(press(width: proxy.size.width))
             .offset(y: pull)
             .scaleEffect(1 - min(pull, 400) / 4000, anchor: .top)
+            // Every touch lands in a window of its own above the Story (see
+            // `WrapControlWindow`), never on the Screen Time view.
+            .background {
+                WrapControlWindow {
+                    ZStack(alignment: .topTrailing) {
+                        WrapTouchLayer(onPress: pressBegan,
+                                       onDrag: pressMoved,
+                                       onRelease: { location, moved, held, speed in
+                                           pressEnded(at: location, moved: moved, held: held, downSpeed: speed,
+                                                      width: proxy.size.width)
+                                       },
+                                       onCancel: pressCancelled)
+                            .ignoresSafeArea()
+                        chrome
+                    }
+                    .preferredColorScheme(.dark)
+                }
+            }
         }
+        #if DEBUG
+        // `NoFeedWrapStart 5`: open on card 5, to test one card on a device.
+        .onAppear {
+            let args = ProcessInfo.processInfo.arguments
+            if let at = args.firstIndex(of: "NoFeedWrapStart"), at + 1 < args.count,
+               let card = Int(args[at + 1]), (1...totalCards).contains(card) { index = card - 1 }
+        }
+        #endif
         .task(id: Clock(index: index, replay: replay, stopped: paused || hold || voiceOver)) { await run() }
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: Text("Next card")) { go(to: index + 1) }
@@ -152,47 +182,67 @@ struct WrapStoryPlayer: View {
         .accessibilityAction(.escape) { onClose() }
     }
 
-    /// A short touch is a tap (left third back, the rest forward); holding
-    /// pauses; dragging down pulls the Story away and, far enough, closes it.
-    private func press(width: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { value in
-                if pressStarted == nil {
-                    pressStarted = Date()
-                    paused = true
-                }
-                let down = value.translation.height
-                if down > 12, down > abs(value.translation.width) { pull = down - 12 }
-            }
-            .onEnded { value in
-                let held = Date().timeIntervalSince(pressStarted ?? Date())
-                pressStarted = nil
-                if pull > 110 || value.predictedEndTranslation.height > 260 && pull > 30 {
-                    onClose()
-                    return
-                }
-                if pull > 0 { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { pull = 0 } }
-                paused = false
-                guard held < 0.25, abs(value.translation.width) < 30, abs(value.translation.height) < 30 else { return }
-                go(to: value.location.x < width / 3 ? index - 1 : index + 1)
-            }
+    // A short touch is a tap (left third back, the rest forward); holding
+    // pauses; dragging down pulls the Story away and, far enough, closes it.
+
+    private func pressBegan() {
+        paused = true
+        #if DEBUG
+        if WrapTrace.on { wrapLog("[touch] down on card \(index + 1)\n") }
+        #endif
+    }
+
+    private func pressMoved(_ moved: CGSize) {
+        if moved.height > 12, moved.height > abs(moved.width) { pull = moved.height - 12 }
+    }
+
+    private func pressEnded(at location: CGPoint, moved: CGSize, held: TimeInterval, downSpeed: CGFloat,
+                            width: CGFloat) {
+        #if DEBUG
+        if WrapTrace.on {
+            wrapLog(String(format: "[touch] up x=%.0f of %.0f moved=%.0f,%.0f held=%.2f on card %d\n",
+                         location.x, width, moved.width, moved.height, held, index + 1))
+        }
+        #endif
+        if pull > 110 || (downSpeed > 900 && pull > 30) {
+            onClose()
+            return
+        }
+        if pull > 0 { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { pull = 0 } }
+        paused = false
+        // A tap, not a hold or a swipe. A third of a second, as Stories allow.
+        guard held < 0.35, abs(moved.width) < 30, abs(moved.height) < 30 else { return }
+        go(to: location.x < width / 3 ? index - 1 : index + 1)
+    }
+
+    /// iOS took the touch away (a call, Control Center): never stay paused.
+    private func pressCancelled() {
+        if pull > 0 { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { pull = 0 } }
+        paused = false
     }
 
     private func go(to next: Int) {
-        runningSince = nil
         if next >= durations.count {
+            runningSince = nil
             banked = duration
             onFinish()
             return
         }
-        banked = 0
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("NoFeedFrameMonitor") { print(String(format: "[card] -> %d at %.2f", max(0, next) + 1, CACurrentMediaTime())) }
+        if WrapTrace.on { wrapLog("[card] -> \(max(0, next) + 1)\n") }
         #endif
-        if next < 0 || next == index {
-            replay += 1          // back on the first card: start it over, like Stories
-        } else {
-            withAnimation(.easeInOut(duration: 0.35)) { index = next }
+        // The clock and the card change together, in one transaction. Zeroing
+        // the clock first and then changing the card inside `withAnimation`
+        // made two updates: for one frame the bar of the card that had just
+        // finished was drawn empty, then filled again as the next one began.
+        withTransaction(Transaction(animation: .easeInOut(duration: 0.35))) {
+            runningSince = nil
+            banked = 0
+            if next < 0 || next == index {
+                replay += 1      // back on the first card: start it over, like Stories
+            } else {
+                index = next
+            }
         }
     }
 
@@ -337,6 +387,132 @@ extension EnvironmentValues {
 
 extension View {
     func wrapReveal(_ delay: Double = 0) -> some View { modifier(WrapReveal(delay: delay)) }
+}
+
+/// The pace of every stepped number (cards 4, 5 and 6), first set on card 6: a
+/// step rolls in over `roll` seconds and the next one starts `beat` seconds
+/// after it, just as the roll has landed.
+enum WrapStep {
+    static let roll = 0.21
+    static let beat = 0.24
+    static var animation: Animation { .snappy(duration: roll) }
+    static func pause() async { try? await Task.sleep(for: .seconds(beat)) }
+
+    /// The values to step through, adjusted so no two in a row end in the same
+    /// digit. The rolling-digit transition only moves a digit that changes:
+    /// when a step ended in the digit the last one did, that digit stood still
+    /// on the right while the rest of the number rolled. So a step on the way
+    /// is moved by one or two where it has to be; `after` (what is showing
+    /// before the first step) and the last value, the true total, never are.
+    static func rolling(_ values: [Int], after shown: Int) -> [Int] {
+        var result = values
+        var previous = shown
+        for index in result.indices.dropLast() {
+            let following = index == result.count - 2 ? result[index + 1] : nil
+            var candidate = result[index]
+            var tries = 0
+            while tries < 3, candidate % 10 == previous % 10 || candidate % 10 == (following ?? -1) % 10 {
+                candidate = max(1, candidate - 1)
+                tries += 1
+            }
+            result[index] = candidate
+            previous = candidate
+        }
+        return result
+    }
+}
+
+/// The big number on cards 4, 5 and 6: one view, so all three move alike. A new
+/// value rolls in with iOS's own rolling-digit transition. Change the value
+/// inside `withAnimation(WrapStep.animation)`, leave `WrapStep.pause()` before
+/// the next change, and take the values from `WrapStep.rolling`.
+///
+/// This is the one effect that plays inside the Screen Time view on an iPhone:
+/// two hand-made rolls (views swapped in and out, then an animated offset)
+/// both ran in Simulator and showed nothing at all on the device.
+struct WrapSteppedNumber: View {
+    let value: Int
+    var size: CGFloat = 88
+    var color: Color = WrapPalette.ink
+
+    var body: some View {
+        Text(value.formatted())
+            .font(.system(size: size, weight: .light).monospacedDigit())
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .contentTransition(.numericText(value: Double(value)))
+    }
+}
+
+/// A year's total, added up the way it was actually spent: a month at a time.
+///
+/// Twelve months light up one after another, and with each the number steps to
+/// the total so far. Twelve readable steps instead of a blur of figures: the
+/// eye can follow why the number is as large as it is.
+struct WrapYearTally: View {
+    /// The whole year's total.
+    let target: Int
+    let year: Int
+    var delay: Double = 0.2
+    var size: CGFloat = 84
+    var tone: Color = WrapPalette.dawn
+
+    @State private var month = 0        // months counted so far, 0–12
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The total at the end of each month: the daily rate times the days gone.
+    private var running: [Int] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let lengths = (1...12).map { month -> Int in
+            let first = calendar.date(from: DateComponents(year: year, month: month, day: 1)) ?? Date()
+            return calendar.range(of: .day, in: .month, for: first)?.count ?? 30
+        }
+        let days = Double(lengths.reduce(0, +))
+        var gone = 0
+        return WrapStep.rolling(lengths.enumerated().map { index, length in
+            gone += length
+            return index == 11 ? target : Int((Double(target) * Double(gone) / days).rounded())
+        }, after: 0)
+    }
+
+    var body: some View {
+        let shown = month == 0 ? 0 : running[month - 1]
+        VStack(alignment: .leading, spacing: 14) {
+            WrapSteppedNumber(value: shown, size: size)
+
+            HStack(spacing: 5) {
+                ForEach(0..<12, id: \.self) { index in
+                    VStack(spacing: 6) {
+                        Capsule()
+                            .fill(index < month ? tone : WrapPalette.soft(0.16))
+                            .frame(height: 5)
+                        Text(Self.initials[index])
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(WrapPalette.soft(index < month ? 0.85 : 0.35))
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(target.formatted()))
+        .task {
+            if reduceMotion { month = 12; return }
+            try? await Task.sleep(for: .seconds(delay))
+            for next in 1...12 {
+                guard !Task.isCancelled else { return }
+                withAnimation(WrapStep.animation) { month = next }
+                await WrapStep.pause()
+            }
+        }
+    }
+
+    private static let initials: [String] = {
+        let symbols = Calendar.current.veryShortStandaloneMonthSymbols
+        return symbols.count == 12 ? symbols : ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]
+    }()
 }
 
 /// A number that counts up to `target` when its card appears.

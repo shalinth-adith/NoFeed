@@ -32,7 +32,7 @@ mkdir -p "$out"
 # card  song  start(s)  on screen(s)  LUFS   ends at (s, optional)
 sections=(
   "1 R  0.171   8.0  -21"           # the opening (unchanged from the first cut)
-  "2 R 11.363   4.0  -20.5"         # the intro rising: "now, the other side"
+  "2 R 11.363   6.0  -20.5"         # the intro rising: "now, the other side"
   "3 R 27.756   6.5  -20"           # the first lift as the five rows appear
   "4 R 40.457   6.0  -19"           # the busiest passage under the #1 app
   "5 R 52.218  11.0  -18"           # into the climax; it breaks as the days light up

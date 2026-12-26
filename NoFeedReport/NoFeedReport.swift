@@ -23,32 +23,18 @@ import SwiftUI
 @main
 struct NoFeedReport: DeviceActivityReportExtension {
     var body: some DeviceActivityReportScene {
-        YearWrapScene(card: 1)
-        YearWrapScene(card: 2)
-        YearWrapScene(card: 3)
-        YearWrapScene(card: 4)
-        YearWrapScene(card: 5)
-        YearWrapScene(card: 6)
-        YearWrapScene(card: 7)
-        YearWrapScene(card: 8)
+        YearWrapStoryScene()
     }
 }
 
-struct YearWrapScene: DeviceActivityReportScene {
-    let context: DeviceActivityReport.Context
-    let content: (WrapScreenTime) -> YearWrapReportView
-
-    init(card: Int) {
-        context = .yearWrapCard(card)
-        content = { YearWrapReportView(card: card, data: $0) }
-    }
+/// Cards 2–9 in one view for the whole Story (see `.yearWrapStory`). The year
+/// is added up once, here, when the view first appears behind card 1.
+struct YearWrapStoryScene: DeviceActivityReportScene {
+    let context: DeviceActivityReport.Context = .yearWrapStory
+    let content: (WrapScreenTime) -> YearWrapStoryView = { YearWrapStoryView(data: $0) }
 
     func makeConfiguration(representing data: DeviceActivityResults<DeviceActivityData>) async -> WrapScreenTime {
-        // Eight cards ask for the same year within a minute: add it up once.
-        if let cached = await YearWrapCache.shared.recent() { return cached }
-        let tallied = await Self.tally(data)
-        await YearWrapCache.shared.store(tallied)
-        return tallied
+        await Self.tally(data)
     }
 
     private static func tally(_ data: DeviceActivityResults<DeviceActivityData>) async -> WrapScreenTime {
@@ -87,19 +73,41 @@ struct YearWrapScene: DeviceActivityReportScene {
     }
 }
 
-/// The year's tally, kept for a few minutes in the extension's memory. iOS keeps
-/// the process alive while the app shows its views, so cards 3–9 reuse what
-/// card 2 added up instead of reading the whole year again on every tap.
-actor YearWrapCache {
-    static let shared = YearWrapCache()
-    private var value: (at: Date, data: WrapScreenTime)?
+/// Shows whichever card the app's Story is on. Nothing can travel from the app
+/// to here except what it leaves in the App Group, so the app writes the card
+/// it is on and this view looks 30 times a second.
+///
+/// A change cuts straight to the new card, as Stories do, and the card's own
+/// entrance does the moving. A cross-fade kept two full cards (and their
+/// animations) drawing at once in this small process, and every change
+/// stuttered.
+struct YearWrapStoryView: View {
+    let data: WrapScreenTime
+    @State private var shown = Page(card: 0, page: 0)
+    private let tick = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
 
-    func recent() -> WrapScreenTime? {
-        guard let value, Date().timeIntervalSince(value.at) < 300 else { return nil }
-        return value.data
+    private struct Page: Equatable {
+        let card: Int
+        let page: Int
     }
 
-    func store(_ data: WrapScreenTime) { value = (Date(), data) }
+    var body: some View {
+        ZStack {
+            WrapPalette.ground.ignoresSafeArea()
+            // Card 1 is the app's own, drawn over this; nothing to show under it.
+            if shown.card >= 1 {
+                YearWrapReportView(card: shown.card, data: data).id(shown.page)
+            }
+        }
+        .onAppear(perform: follow)
+        .onReceive(tick) { _ in follow() }
+    }
+
+    private func follow() {
+        let now = WrapNowPlaying.read(AppGroup.defaults)
+        let next = Page(card: min(max(now.card, 0), 8), page: now.page)
+        if next != shown { shown = next }
+    }
 }
 
 struct YearWrapReportView: View {

@@ -63,7 +63,11 @@ struct WrapRisingLight: View {
         } else {
             TimelineView(.animation) { timeline in
                 let elapsed = timeline.date.timeIntervalSince(start)
-                Canvas(rendersAsynchronously: true) { context, size in
+                // Drawn in step, not asynchronously: inside the Screen Time
+                // view an async Canvas held back the summary's first frame,
+                // which showed as a black second as card 9 arrived. 34 dots
+                // cost nothing to draw on the spot.
+                Canvas { context, size in
                     var warm = Path(), cool = Path()
                     for speck in Self.specks {
                         let rise = (speck.phase + elapsed * speck.speed).truncatingRemainder(dividingBy: 1)

@@ -45,6 +45,8 @@ struct YearWrapView: View {
     @State private var page = 0
     /// The Share button was tapped: the Story stops on the summary and waits.
     @State private var sharing = false
+    /// How far a swipe down has pulled the Story (see `WrapStoryPlayer.pull`).
+    @State private var pull: CGFloat = 0
 
     private let year = WrapSeason.year(for: Date())
     private var tone: Color { Color(hex: focus?.accentHex ?? WrapPalette.defaultTone) }
@@ -66,6 +68,7 @@ struct YearWrapView: View {
             // is up from the first moment, under card 1, so the year is added up
             // while card 1 plays. Underneath it, what shows until the extension
             // has drawn: the card's own light, never a black screen.
+            Group {
             if usesScreenTimeView {
                 ZStack {
                     WrapLoadingCard(stage: max(1, current), tone: tone)
@@ -78,6 +81,7 @@ struct YearWrapView: View {
             if let focus {
                 WrapStoryPlayer(totalCards: durations.count, durations: durations, tone: tone,
                                 hold: sharing, opaque: !usesScreenTimeView,
+                                pull: $pull, closing: closing,
                                 chrome: AnyView(controls(focus)),
                                 onFinish: close, onClose: close,
                                 onCard: { index in
@@ -90,6 +94,11 @@ struct YearWrapView: View {
                     card(index, focus: focus)
                 }
             }
+            }
+            // The whole Story follows the finger: the Screen Time card and the
+            // player together.
+            .offset(y: pull)
+            .scaleEffect(1 - min(pull, 400) / 4000, anchor: .top)
         }
         .statusBarHidden()
         .preferredColorScheme(.dark)

@@ -800,12 +800,12 @@ struct WrapDaysBackCard: View {
                 .wrapReveal(0.1)
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 if data.daysBackAtAThird >= 1 {
-                    WrapCount(target: data.daysBackAtAThird, delay: 0.5, size: 120, color: tone)
+                    WrapSteppedCount(target: data.daysBackAtAThird, delay: 0.5, size: 120, color: tone)
                     Text(data.daysBackAtAThird == 1 ? "day" : "days")
                         .font(.system(size: 26, weight: .medium))
                         .foregroundStyle(tone)
                 } else {
-                    WrapCount(target: data.hoursBackAtAThird, delay: 0.5, size: 120, color: tone)
+                    WrapSteppedCount(target: data.hoursBackAtAThird, delay: 0.5, size: 120, color: tone)
                     Text(FocusHours.unit(data.hoursBackAtAThird))
                         .font(.system(size: 26, weight: .medium))
                         .foregroundStyle(tone)

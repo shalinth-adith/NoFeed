@@ -98,6 +98,14 @@ struct WrapStoryPlayer: View {
     /// False when something underneath draws the cards (the Screen Time view):
     /// the player then leaves its own background out so that shows through.
     var opaque = true
+    /// How far a swipe down has pulled the Story. Owned by whoever presents the
+    /// player, because that is who has to move: the Screen Time view sits
+    /// under the player, not in it, so moving the player alone left the card
+    /// on the page with only the bars sliding down.
+    @Binding var pull: CGFloat
+    /// True once the Story is closing: the controls go at once, since they
+    /// are in a window of their own and would stay put while the Story leaves.
+    var closing = false
     /// Buttons drawn above the taps, in the same control window (see
     /// `WrapControlWindow`): sound, close, Share.
     var chrome: AnyView = AnyView(EmptyView())
@@ -119,7 +127,6 @@ struct WrapStoryPlayer: View {
     @State private var banked: Double = 0       // seconds this card ran before the current stretch
     @State private var runningSince: Date?      // nil while held, or under VoiceOver
     @State private var paused = false
-    @State private var pull: CGFloat = 0        // how far a swipe down has pulled the card
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     private var duration: Double { durations[min(index, durations.count - 1)] }
@@ -146,12 +153,10 @@ struct WrapStoryPlayer: View {
                     // bar is full at once, never eased there by the card's fade.
                     .transaction { $0.animation = nil }
             }
-            .offset(y: pull)
-            .scaleEffect(1 - min(pull, 400) / 4000, anchor: .top)
             // Every touch lands in a window of its own above the Story (see
             // `WrapControlWindow`), never on the Screen Time view.
             .background {
-                WrapControlWindow {
+                WrapControlWindow(visible: !closing) {
                     ZStack(alignment: .topTrailing) {
                         WrapTouchLayer(onPress: pressBegan,
                                        onDrag: pressMoved,
@@ -442,6 +447,33 @@ struct WrapSteppedNumber: View {
             .lineLimit(1)
             .minimumScaleFactor(0.5)
             .contentTransition(.numericText(value: Double(value)))
+    }
+}
+
+/// A total that arrives in a few even steps with the stepped number's roll,
+/// for a figure with no parts of its own to add up (card 8's days back).
+struct WrapSteppedCount: View {
+    let target: Int
+    var delay: Double = 0.5
+    var size: CGFloat = 88
+    var color: Color = WrapPalette.ink
+    @State private var shown = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        WrapSteppedNumber(value: shown, size: size, color: color)
+            .accessibilityLabel(Text(target.formatted()))
+            .task {
+                if reduceMotion { shown = target; return }
+                try? await Task.sleep(for: .seconds(delay))
+                let steps = max(1, min(5, target))
+                let values = (1...steps).map { $0 == steps ? target : target * $0 / steps }
+                for next in WrapStep.rolling(values, after: 0) {
+                    guard !Task.isCancelled else { return }
+                    withAnimation(WrapStep.animation) { shown = next }
+                    await WrapStep.pause()
+                }
+            }
     }
 }
 

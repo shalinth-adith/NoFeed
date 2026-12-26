@@ -173,12 +173,15 @@ final class WrapTraceWindow: UIWindow {
 /// for touches. A second window above is a separate layer that iOS asks first,
 /// so every tap, the X and Share land in the app again.
 struct WrapControlWindow<Content: View>: UIViewRepresentable {
+    /// False hides the window at once (the Story is closing).
+    var visible = true
     @ViewBuilder let content: () -> Content
 
     func makeUIView(context: Context) -> Anchor { Anchor() }
 
     func updateUIView(_ anchor: Anchor, context: Context) {
         anchor.show(AnyView(content()))
+        anchor.setVisible(visible)
     }
 
     static func dismantleUIView(_ anchor: Anchor, coordinator: ()) { anchor.remove() }
@@ -191,6 +194,38 @@ struct WrapControlWindow<Content: View>: UIViewRepresentable {
         final class Host: UIHostingController<AnyView> {
             override var prefersStatusBarHidden: Bool { true }
             override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+        }
+
+        private var wanted = true
+
+        private var link: CADisplayLink?
+
+        /// The window is not part of the Story's own view, so nothing moves it
+        /// when the Story moves: as the Story slid up on opening, the sound and
+        /// close buttons were already sitting on the screen alone. So the
+        /// window follows this view (which is in the Story) frame by frame,
+        /// reading where it is drawn right now: sliding in as the Story opens,
+        /// down with a pull, and away as it closes.
+        @objc private func follow() {
+            guard let controlWindow, let home = window else { return }
+            let drawn = layer.presentation() ?? layer
+            let top = drawn.convert(CGPoint.zero, to: home.layer.presentation() ?? home.layer).y
+            let shift = top - rest
+            if abs(controlWindow.transform.ty - shift) > 0.25 {
+                controlWindow.transform = CGAffineTransform(translationX: 0, y: shift)
+            }
+        }
+
+        /// Where this view's top is when the Story is at rest, in its window.
+        private var rest: CGFloat { bounds.height >= (window?.bounds.height ?? 0) - 1 ? 0 : (window?.safeAreaInsets.top ?? 0) }
+
+        /// False once the Story is closing: a quick fade, in case the Story
+        /// leaves in a way this view does not travel with.
+        func setVisible(_ visible: Bool) {
+            wanted = visible
+            guard let controlWindow else { return }
+            controlWindow.isUserInteractionEnabled = visible
+            UIView.animate(withDuration: visible ? 0 : 0.15) { controlWindow.alpha = visible ? 1 : 0 }
         }
 
         func show(_ view: AnyView) {
@@ -224,6 +259,11 @@ struct WrapControlWindow<Content: View>: UIViewRepresentable {
             self.host = host
             controlWindow = window
             pending = nil
+            setVisible(wanted)
+            let link = CADisplayLink(target: self, selector: #selector(follow))
+            link.add(to: .main, forMode: .common)
+            self.link = link
+            follow()
             #if DEBUG
             wrapLog("[window] installed frame=\(window.frame) level=\(window.windowLevel.rawValue) windows=\(scene.windows.count)\n")
             WrapTrace.watchMainThread(true)
@@ -234,6 +274,8 @@ struct WrapControlWindow<Content: View>: UIViewRepresentable {
             #if DEBUG
             if controlWindow != nil { wrapLog("[window] removed\n"); WrapTrace.watchMainThread(false) }
             #endif
+            link?.invalidate()
+            link = nil
             controlWindow?.isHidden = true
             controlWindow = nil
             host = nil

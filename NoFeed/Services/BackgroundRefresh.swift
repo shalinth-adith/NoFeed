@@ -34,6 +34,9 @@ enum BackgroundRefresh {
 
     private static func handle(_ task: BGAppRefreshTask) {
         schedule() // reschedule the next refresh
+        // Reaches people who updated in the Wrap season but haven't opened the
+        // app since; a no-op once it has been scheduled.
+        WrapAnnouncement.arm()
 
         // A session that runs out while the phone is locked ends with this app
         // suspended, so nothing is left running to take its card off the Lock

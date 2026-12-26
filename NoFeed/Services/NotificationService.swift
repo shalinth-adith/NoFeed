@@ -104,6 +104,12 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             return
         }
 
+        // "Your Wrapped is here": open the Wrap, by the same route as the recap.
+        if info["kind"] as? String == WrapAnnouncement.kind {
+            await MainActor.run { NotificationCenter.default.post(name: .noFeedOpenWrap, object: nil) }
+            return
+        }
+
         guard info["kind"] as? String == Self.weeklyRecapKind else { return }
         // Posted rather than presented directly: only `RootView` knows whether a
         // session cover is already up, and it owns the presentation either way.

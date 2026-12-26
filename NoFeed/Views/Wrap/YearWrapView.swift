@@ -153,6 +153,7 @@ struct YearWrapView: View {
         guard focus == nil else { return }
         let built = demoFocus ?? analytics.focusYear(year, accentHex: profiles.activeProfile?.accentHex)
         WrapHandoff.save(built, defaults: AppGroup.defaults)
+        WrapAnnouncement.wrapOpened(year: year)
         music.prepare(cards: durations.count)
         focus = built
     }

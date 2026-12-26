@@ -29,6 +29,9 @@ extension Notification.Name {
     /// tap can arrive with any tab selected.
     static let noFeedOpenRecap = Notification.Name("noFeedOpenRecap")
 
+    /// Posted when the "Your Wrapped is here" notification is tapped.
+    static let noFeedOpenWrap = Notification.Name("noFeedOpenWrap")
+
     /// Posted for `nofeed://insights`, the Moon Garden widget's tap.
     static let noFeedOpenInsights = Notification.Name("noFeedOpenInsights")
 }
@@ -37,6 +40,7 @@ struct RootView: View {
     @Environment(FocusSessionController.self) private var session
     @State private var selection = 0
     @State private var showingRecap = false
+    @State private var showingWrap = false
 
     /// The running session covers the whole app, not just the Focus tab.
     ///
@@ -107,7 +111,14 @@ struct RootView: View {
             guard !session.hasScreenToShow else { return }
             showingRecap = true
         }
+        .onReceive(NotificationCenter.default.publisher(for: .noFeedOpenWrap)) { _ in
+            // Same rule as the recap: never over a running session. The Wrap
+            // keeps on Home and Insights.
+            guard !session.hasScreenToShow else { return }
+            showingWrap = true
+        }
         .sheet(isPresented: $showingRecap) { WeeklyRecapView() }
+        .fullScreenCover(isPresented: $showingWrap) { YearWrapView() }
         .fullScreenCover(isPresented: isShowingSession) {
             switch session.phase {
             case .focus, .breakTime: SessionView(onMinimize: { session.minimize() })

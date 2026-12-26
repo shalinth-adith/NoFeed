@@ -179,6 +179,7 @@ struct NoFeedApp: App {
                 ScheduleCountdown.run(schedules: schedules, session: session, profiles: profiles)
                 rescheduleDailyReminder()
                 analytics.armWeeklyRecap()
+                WrapAnnouncement.arm()
             case .background:
                 BackgroundRefresh.schedule()
             default:
